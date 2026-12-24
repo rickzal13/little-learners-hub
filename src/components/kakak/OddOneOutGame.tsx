@@ -1,0 +1,480 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Grid2x2, Grid3x3, Play, Search, Swords, Timer, User } from 'lucide-react';
+import { useApp } from '@/components/AppProvider';
+import { GameResultCard } from '@/components/GameResultCard';
+import { TactileButton } from '@/components/TactileButton';
+import { generateOddOneOutRound, type OddOneOutRound } from '@/lib/games';
+import type { GameMode } from '@/lib/types';
+import { playSfx } from '@/utils/sound';
+
+const TOTAL_ROUNDS = 3;
+const ROUND_SECONDS = 15;
+
+interface VsPlayerState {
+  index: number;
+  score: number;
+  wrongIdx: number | null;
+  locked: boolean;
+}
+
+const INITIAL_VS_PLAYER: VsPlayerState = {
+  index: 0,
+  score: 0,
+  wrongIdx: null,
+  locked: false,
+};
+
+function buildOddRounds(size: 3 | 4, count: number): OddOneOutRound[] {
+  const list: OddOneOutRound[] = [];
+  let prevBase: string | undefined;
+  for (let i = 0; i < count; i += 1) {
+    const r = generateOddOneOutRound(size, prevBase);
+    list.push(r);
+    prevBase = r.base;
+  }
+  return list;
+}
+
+export function OddOneOutGame() {
+  const { addStars } = useApp();
+  const [phase, setPhase] = useState<'setup' | 'playing' | 'done'>('setup');
+  const [mode, setMode] = useState<GameMode>('solo');
+  const [gridSize, setGridSize] = useState<3 | 4>(3);
+
+  // Shared rounds list
+  const [rounds, setRounds] = useState<OddOneOutRound[]>([]);
+
+  // Solo state
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [foundCount, setFoundCount] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
+  const [feedback, setFeedback] = useState<
+    'idle' | 'found' | 'nudge' | 'timeout'
+  >('idle');
+  const [wrongIndex, setWrongIndex] = useState<number | null>(null);
+
+  // VS state
+  const [kakak, setKakak] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
+  const [tamu, setTamu] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
+
+  const startGame = (
+    chosenMode: GameMode = mode,
+    size: 3 | 4 = gridSize
+  ) => {
+    setMode(chosenMode);
+    setGridSize(size);
+    setRounds(buildOddRounds(size, TOTAL_ROUNDS));
+    setRoundNumber(1);
+    setFoundCount(0);
+    setSecondsLeft(ROUND_SECONDS);
+    setFeedback('idle');
+    setWrongIndex(null);
+    setKakak(INITIAL_VS_PLAYER);
+    setTamu(INITIAL_VS_PLAYER);
+    setPhase('playing');
+  };
+
+  useEffect(() => {
+    if (
+      mode !== 'solo' ||
+      phase !== 'playing' ||
+      feedback === 'found' ||
+      feedback === 'timeout'
+    ) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setFeedback('timeout');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [mode, phase, feedback, roundNumber]);
+
+  const advanceSoloRound = () => {
+    if (roundNumber >= TOTAL_ROUNDS) {
+      addStars(1);
+      setPhase('done');
+      return;
+    }
+    setRoundNumber((prev) => prev + 1);
+    setSecondsLeft(ROUND_SECONDS);
+    setFeedback('idle');
+    setWrongIndex(null);
+  };
+
+  const handleSoloClick = (index: number) => {
+    const round = rounds[roundNumber - 1];
+    if (!round || feedback === 'found') return;
+
+    if (index === round.oddIndex) {
+      playSfx('chime');
+      setFeedback('found');
+      setFoundCount((prev) => prev + 1);
+      window.setTimeout(advanceSoloRound, 700);
+    } else {
+      playSfx('softWrong');
+      setWrongIndex(index);
+      setFeedback('nudge');
+      window.setTimeout(() => {
+        setWrongIndex(null);
+        setFeedback((curr) => (curr === 'nudge' ? 'idle' : curr));
+      }, 420);
+    }
+  };
+
+  const handleVsClick = (player: 'kakak' | 'tamu', cellIndex: number) => {
+    if (phase !== 'playing') return;
+    const state = player === 'kakak' ? kakak : tamu;
+    const setter = player === 'kakak' ? setKakak : setTamu;
+    const round = rounds[state.index];
+    if (!round || state.locked) return;
+
+    if (cellIndex === round.oddIndex) {
+      playSfx('chime');
+      const nextScore = state.score + 1;
+      const nextIndex = state.index + 1;
+      setter({ ...state, score: nextScore, locked: true, wrongIdx: null });
+
+      window.setTimeout(() => {
+        if (nextIndex >= TOTAL_ROUNDS) {
+          const finalKakak = player === 'kakak' ? nextScore : kakak.score;
+          const finalTamu = player === 'tamu' ? nextScore : tamu.score;
+          if (finalKakak >= finalTamu) {
+            addStars(1);
+          }
+          setKakak((prev) =>
+            player === 'kakak'
+              ? { ...prev, index: nextIndex, score: nextScore, locked: false }
+              : prev
+          );
+          setTamu((prev) =>
+            player === 'tamu'
+              ? { ...prev, index: nextIndex, score: nextScore, locked: false }
+              : prev
+          );
+          setPhase('done');
+        } else {
+          setter((prev) => ({ ...prev, index: nextIndex, locked: false }));
+        }
+      }, 300);
+    } else {
+      playSfx('softWrong');
+      setter((prev) => ({ ...prev, wrongIdx: cellIndex, locked: true }));
+      window.setTimeout(() => {
+        setter((prev) => ({ ...prev, wrongIdx: null, locked: false }));
+      }, 350);
+    }
+  };
+
+  if (phase === 'done') {
+    if (mode === 'vs') {
+      const winner =
+        kakak.score > tamu.score
+          ? 'kakak'
+          : tamu.score > kakak.score
+            ? 'tamu'
+            : 'seri';
+      return (
+        <div className="flex flex-1 items-center justify-center px-4 py-6">
+          <GameResultCard
+            result={{
+              gameTitle: `Cari yang Berbeda VS (${gridSize}×${gridSize})`,
+              mode: 'vs',
+              winner,
+              kakakScore: kakak.score,
+              tamuScore: tamu.score,
+              starsEarned: winner === 'tamu' ? 0 : 1,
+              scoreLabel: `Adu cepat ${TOTAL_ROUNDS} ronde selesai!`,
+            }}
+            onPlayAgain={() => startGame('vs', gridSize)}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-1 items-center justify-center px-4 py-6">
+        <GameResultCard
+          result={{
+            gameTitle: `Cari yang Berbeda (${gridSize}×${gridSize})`,
+            mode: 'solo',
+            starsEarned: 1,
+            scoreLabel: `Ketemu ${foundCount} dari ${TOTAL_ROUNDS} ronde!`,
+          }}
+          onPlayAgain={() => startGame('solo', gridSize)}
+        />
+      </div>
+    );
+  }
+
+  if (phase === 'setup' || rounds.length === 0) {
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-4 py-6 text-center">
+        <div className="clay-card flex w-full flex-col items-center gap-5 rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-emerald-100 via-white to-teal-100 p-7 sm:p-9">
+          <div className="flex h-24 w-24 items-center justify-center rounded-[2rem] bg-white text-6xl shadow-sm">
+            🔍
+          </div>
+          <div>
+            <h1 className="font-display text-3xl font-bold text-emerald-950 sm:text-4xl">
+              Cari yang Berbeda
+            </h1>
+            <p className="mt-1.5 text-base font-bold text-emerald-800/85">
+              Temukan gambar unik di 3 ronde — bisa Solo atau VS!
+            </p>
+          </div>
+
+          {/* Solo / VS toggle */}
+          <div className="grid w-full grid-cols-2 gap-3 rounded-3xl bg-white/80 p-1.5 shadow-inner">
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('pop');
+                setMode('solo');
+              }}
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                mode === 'solo'
+                  ? 'bg-emerald-400 text-emerald-950 shadow-sm'
+                  : 'text-slate-600 hover:bg-emerald-50'
+              }`}
+            >
+              <User className="h-5 w-5" />
+              Solo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSfx('pop');
+                setMode('vs');
+              }}
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                mode === 'vs'
+                  ? 'bg-orange-400 text-orange-950 shadow-sm'
+                  : 'text-slate-600 hover:bg-orange-50'
+              }`}
+            >
+              <Swords className="h-5 w-5" />
+              VS (2 Pemain)
+            </button>
+          </div>
+
+          <div className="grid w-full grid-cols-2 gap-3.5">
+            {([3, 4] as const).map((size) => {
+              const active = gridSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => {
+                    playSfx('pop');
+                    setGridSize(size);
+                  }}
+                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-3xl border-4 p-4 font-display transition ${
+                    active
+                      ? 'border-emerald-400 bg-emerald-200 text-emerald-950 shadow-sm'
+                      : 'border-white bg-white text-[#2d3142] hover:bg-emerald-50'
+                  }`}
+                >
+                  {size === 3 ? (
+                    <Grid2x2 className="h-6 w-6 text-emerald-600" />
+                  ) : (
+                    <Grid3x3 className="h-6 w-6 text-emerald-600" />
+                  )}
+                  <span className="text-xl font-bold">
+                    {size}×{size}
+                  </span>
+                  <span className="text-xs font-semibold opacity-75">
+                    {size === 3 ? 'Level 1' : 'Level 2'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <TactileButton
+            variant={mode === 'vs' ? 'peach' : 'mint'}
+            sound="chime"
+            onClick={() => startGame(mode, gridSize)}
+            className="w-full py-4 text-xl"
+          >
+            <Play className="h-6 w-6 fill-current" />
+            {mode === 'vs' ? 'Mulai Adu Cepat!' : 'Mulai Mencari!'}
+          </TactileButton>
+        </div>
+      </div>
+    );
+  }
+
+  // VS Split-Screen Layout
+  if (mode === 'vs') {
+    const renderSide = (
+      player: 'kakak' | 'tamu',
+      label: string,
+      state: VsPlayerState,
+      toneClass: string,
+      badgeClass: string
+    ) => {
+      const round = rounds[Math.min(state.index, rounds.length - 1)];
+      return (
+        <div
+          className={`clay-card flex flex-1 flex-col gap-3 rounded-[2rem] border-4 border-white p-4 sm:p-5 ${toneClass}`}
+        >
+          <div className="flex items-center justify-between">
+            <span
+              className={`rounded-full px-3.5 py-1 font-display text-sm font-bold ${badgeClass}`}
+            >
+              {label}
+            </span>
+            <span className="font-display text-base font-bold text-[#2d3142]">
+              Skor: {state.score}/{TOTAL_ROUNDS}
+            </span>
+          </div>
+
+          <p className="text-center font-display text-sm font-bold text-slate-600">
+            Cari {round.odd} di antara {round.base}
+          </p>
+
+          <div
+            className={`mx-auto grid w-full gap-2 sm:gap-2.5 ${
+              gridSize === 3 ? 'max-w-sm grid-cols-3' : 'max-w-md grid-cols-4'
+            }`}
+          >
+            {round.cells.map((emoji, idx) => {
+              const isWrong = state.wrongIdx === idx;
+              return (
+                <motion.button
+                  key={`${player}-${state.index}-${idx}`}
+                  type="button"
+                  onClick={() => handleVsClick(player, idx)}
+                  whileTap={{ scale: 0.9 }}
+                  animate={isWrong ? { x: [0, -6, 6, 0] } : undefined}
+                  className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-2xl border-2 border-white border-b-[5px] border-b-slate-200 bg-white/95 select-none ${
+                    gridSize === 3
+                      ? 'text-4xl sm:text-5xl'
+                      : 'text-3xl sm:text-4xl'
+                  }`}
+                >
+                  {emoji}
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    return (
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-4 px-4 py-4 md:grid-cols-2 md:gap-6">
+        {renderSide(
+          'kakak',
+          '🚀 Kakak',
+          kakak,
+          'bg-gradient-to-br from-sky-100 to-emerald-50',
+          'bg-sky-300 text-sky-950'
+        )}
+        {renderSide(
+          'tamu',
+          '🤝 Tamu',
+          tamu,
+          'bg-gradient-to-br from-orange-100 to-amber-50',
+          'bg-orange-300 text-orange-950'
+        )}
+      </div>
+    );
+  }
+
+  // Solo Layout
+  const round = rounds[roundNumber - 1];
+  const timePercent = Math.max(0, (secondsLeft / ROUND_SECONDS) * 100);
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 px-4 py-6">
+      <div className="clay-card flex w-full flex-col gap-2.5 rounded-3xl border-2 border-white bg-white/95 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 font-display text-base font-bold text-emerald-900">
+            <Search className="h-5 w-5 text-emerald-500" />
+            Ronde {roundNumber} / {TOTAL_ROUNDS}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-sm font-bold text-amber-900">
+            <Timer className="h-4 w-4 text-amber-600" />
+            {secondsLeft} dtk
+          </span>
+        </div>
+        <div className="h-3.5 w-full overflow-hidden rounded-full bg-emerald-100">
+          <div
+            className={`h-full rounded-full transition-all duration-700 ${
+              secondsLeft <= 4
+                ? 'bg-gradient-to-r from-amber-300 to-orange-400'
+                : 'bg-gradient-to-r from-emerald-300 to-teal-400'
+            }`}
+            style={{ width: `${timePercent}%` }}
+          />
+        </div>
+        <p className="text-center text-sm font-bold text-[#5c637a]">
+          {feedback === 'found'
+            ? `Ketemu! Itu ${round.label}! ✨`
+            : feedback === 'timeout'
+              ? `Ini dia yang berbeda: ${round.odd}! Ketuk atau lanjut ya.`
+              : feedback === 'nudge'
+                ? 'Belum yang itu, coba lihat lebih dekat lagi 😊'
+                : `Cari satu ${round.odd} di antara ${round.base}!`}
+        </p>
+      </div>
+
+      <div
+        className={`grid w-full gap-3 sm:gap-4 ${
+          gridSize === 3 ? 'max-w-md grid-cols-3' : 'max-w-lg grid-cols-4'
+        }`}
+      >
+        {round.cells.map((emoji, idx) => {
+          const isOdd = idx === round.oddIndex;
+          const highlightOdd =
+            (feedback === 'found' || feedback === 'timeout') && isOdd;
+          const isWrong = wrongIndex === idx;
+          return (
+            <motion.button
+              key={`${roundNumber}-${idx}`}
+              type="button"
+              onClick={() => handleSoloClick(idx)}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.92 }}
+              animate={
+                highlightOdd
+                  ? { scale: [1, 1.18, 1.06], rotate: [0, -6, 6, 0] }
+                  : isWrong
+                    ? { x: [0, -6, 6, 0] }
+                    : undefined
+              }
+              className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-3xl border-4 border-b-[8px] transition select-none ${
+                highlightOdd
+                  ? 'border-amber-300 border-b-amber-500 bg-yellow-100 ring-4 ring-amber-300/60'
+                  : 'border-white border-b-emerald-200 bg-white/95 hover:bg-emerald-50'
+              } ${gridSize === 3 ? 'text-5xl sm:text-6xl' : 'text-4xl sm:text-5xl'}`}
+            >
+              {emoji}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {feedback === 'timeout' ? (
+        <TactileButton
+          variant="mint"
+          onClick={advanceSoloRound}
+          className="px-8"
+        >
+          {roundNumber >= TOTAL_ROUNDS
+            ? 'Lihat Hasil!'
+            : 'Lanjut Ronde Berikutnya →'}
+        </TactileButton>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,245 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Star,
+} from 'lucide-react';
+import { useApp } from '@/components/AppProvider';
+import { GameResultCard } from '@/components/GameResultCard';
+import { TactileButton } from '@/components/TactileButton';
+import { STATIC_STORY_CARDS } from '@/data/storyCards';
+import type { StoryCard } from '@/lib/types';
+import { playSfx } from '@/utils/sound';
+
+export function StoryFlashcards() {
+  const { addStars } = useApp();
+  const [stories, setStories] = useState<StoryCard[]>(STATIC_STORY_CARDS);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [revealedIds, setRevealedIds] = useState<number[]>([]);
+  const [completedCard, setCompletedCard] = useState<StoryCard | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/cards/stories')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: StoryCard[] } | null) => {
+        if (active && data?.items && data.items.length > 0) {
+          setStories(data.items);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback stories when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const safeIndex = stories.length > 0 ? storyIndex % stories.length : 0;
+  const currentStory = stories[safeIndex] ?? STATIC_STORY_CARDS[0];
+  const allRevealed =
+    currentStory.questions.length > 0 &&
+    revealedIds.length >= currentStory.questions.length;
+
+  const resetCardState = (nextIndex: number) => {
+    setStoryIndex(nextIndex);
+    setFlipped(false);
+    setRevealedIds([]);
+    setCompletedCard(null);
+  };
+
+  const handleToggleAnswer = (qId: number) => {
+    playSfx('pop');
+    setRevealedIds((prev) =>
+      prev.includes(qId) ? prev : [...prev, qId]
+    );
+  };
+
+  const handleClaimReward = () => {
+    addStars(1);
+    playSfx('chime');
+    setCompletedCard(currentStory);
+  };
+
+  if (completedCard) {
+    return (
+      <div className="flex flex-1 items-center justify-center px-4 py-6">
+        <GameResultCard
+          result={{
+            gameTitle: `Cerita: ${completedCard.title}`,
+            mode: 'solo',
+            starsEarned: 1,
+            scoreLabel: 'Semua pertanyaan cerita sudah berhasil kamu pahami!',
+          }}
+          onPlayAgain={() => resetCardState((safeIndex + 1) % stories.length)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 px-4 py-5 sm:px-6">
+      {/* Story selector header */}
+      <div className="flex w-full items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            playSfx('pop');
+            resetCardState((safeIndex - 1 + stories.length) % stories.length);
+          }}
+          aria-label="Cerita sebelumnya"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-sm hover:bg-amber-50"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-200 bg-white/95 px-4 py-1.5 font-display text-sm font-bold text-amber-900 shadow-sm">
+          <BookOpen className="h-4 w-4 text-amber-500" />
+          Cerita {safeIndex + 1} dari {stories.length}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => {
+            playSfx('pop');
+            resetCardState((safeIndex + 1) % stories.length);
+          }}
+          aria-label="Cerita berikutnya"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-sm hover:bg-amber-50"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* 3D Flip Card */}
+      <div className="perspective-1200 w-full">
+        <motion.div
+          animate={{ rotateY: flipped ? 180 : 0 }}
+          transition={{ type: 'spring', stiffness: 180, damping: 20 }}
+          className="preserve-3d relative min-h-[440px] w-full sm:min-h-[470px]"
+        >
+          {/* FRONT: Story */}
+          <div className="backface-hidden clay-card flex min-h-[440px] flex-col justify-between gap-5 rounded-[2.5rem] border-4 border-white border-b-[12px] border-b-amber-400 bg-gradient-to-br from-amber-50 via-white to-yellow-100 p-6 sm:min-h-[470px] sm:p-9">
+            <div className="flex flex-col items-center gap-4 text-center">
+              <span className="inline-flex rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-amber-800">
+                {currentStory.focus}
+              </span>
+
+              <div className="flex h-28 w-full max-w-xs items-center justify-center rounded-[2rem] bg-white/90 text-5xl tracking-widest shadow-inner sm:text-6xl">
+                {currentStory.illustration}
+              </div>
+
+              <h1 className="font-display text-2xl font-bold text-amber-950 sm:text-3xl">
+                {currentStory.title}
+              </h1>
+
+              <p className="max-w-lg text-left text-lg leading-relaxed font-semibold text-[#2d3142] sm:text-center sm:text-xl">
+                {currentStory.story}
+              </p>
+            </div>
+
+            <TactileButton
+              variant="peach"
+              sound="flip"
+              onClick={() => setFlipped(true)}
+              className="w-full py-4 text-base sm:text-lg"
+            >
+              Sudah Selesai Baca
+              <ArrowRight className="h-5 w-5" />
+              Lihat Pertanyaan
+            </TactileButton>
+          </div>
+
+          {/* BACK: 3 Comprehension Questions */}
+          <div className="backface-hidden rotate-y-180 clay-card absolute inset-0 flex min-h-[440px] flex-col justify-between gap-4 overflow-y-auto rounded-[2.5rem] border-4 border-white border-b-[12px] border-b-sky-400 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-6 sm:min-h-[470px] sm:p-8">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-bold text-sky-950 sm:text-2xl">
+                  Ayo Jawab!
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('flip');
+                    setFlipped(false);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-white px-3.5 py-2 font-display text-xs font-bold text-sky-700 shadow-sm hover:bg-sky-100 sm:text-sm"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Balik ke Cerita
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {currentStory.questions.map((q, idx) => {
+                  const revealed = revealedIds.includes(q.id);
+                  return (
+                    <div
+                      key={q.id}
+                      className="rounded-2xl border-2 border-sky-100 bg-white p-3.5 shadow-sm"
+                    >
+                      <p className="font-display text-base leading-snug font-semibold text-[#2d3142]">
+                        <span className="mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-200 text-xs font-bold text-sky-950">
+                          {idx + 1}
+                        </span>
+                        {q.question}
+                      </p>
+
+                      {!revealed ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAnswer(q.id)}
+                          className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-100 px-3.5 py-1.5 font-display text-xs font-bold text-amber-900 transition hover:bg-amber-200"
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                          Cek Jawaban
+                        </button>
+                      ) : (
+                        <AnimatePresence>
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            className="mt-2 flex items-start gap-2 rounded-xl bg-emerald-50 p-2.5 text-sm font-bold text-emerald-900"
+                          >
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                            <span>{q.answer}</span>
+                          </motion.div>
+                        </AnimatePresence>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {allRevealed ? (
+              <TactileButton
+                variant="mint"
+                sound="none"
+                onClick={handleClaimReward}
+                className="w-full py-4 text-lg"
+              >
+                <Star className="h-5 w-5 fill-amber-400 text-amber-600" />
+                Selesai! (+1 Bintang)
+              </TactileButton>
+            ) : (
+              <p className="text-center font-display text-sm font-semibold text-sky-700">
+                Jawab lisan dulu, lalu buka semua jawaban ({revealedIds.length}/
+                {currentStory.questions.length}) untuk klaim ⭐
+              </p>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #fffbf2;
+  --bg-sky: #e0f4ff;
+  --bg-mint: #dff9ee;
+  --bg-peach: #ffebd8;
+  --bg-lemon: #fff5c7;
+  --bg-lavender: #f0e8ff;
+  --ink-primary: #2d3142;
+  --ink-secondary: #5c637a;
+  --sky-accent: #38bdf8;
+  --sky-deep: #0284c7;
+  --mint-accent: #34d399;
+  --mint-deep: #059669;
+  --peach-accent: #fb923c;
+  --peach-deep: #ea580c;
+  --lemon-accent: #fbbf24;
+  --lemon-deep: #d97706;
+  --pink-accent: #f472b6;
+  --pink-deep: #db2777;
+  --lavender-accent: #a78bfa;
+  --lavender-deep: #7c3aed;
+}
+
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-fredoka), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Soft storybook background with playful pastel halos */
+.storybook-bg {
+  background-color: var(--bg-cream);
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(186, 230, 253, 0.72) 0%, transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(254, 240, 138, 0.68) 0%, transparent 34%),
+    radial-gradient(circle at 84% 86%, rgba(253, 186, 116, 0.45) 0%, transparent 36%),
+    radial-gradient(circle at 16% 88%, rgba(167, 243, 208, 0.55) 0%, transparent 38%),
+    radial-gradient(circle at 50% 50%, rgba(233, 213, 255, 0.25) 0%, transparent 45%);
+}
+
+/* Subtle polka-dot paper texture */
+.dot-pattern {
+  background-image: radial-gradient(rgba(45, 49, 66, 0.055) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+/* Claymorphism / soft 3D card surface */
+.clay-card {
+  box-shadow:
+    0 14px 28px -10px rgba(45, 49, 66, 0.14),
+    0 6px 0 rgba(45, 49, 66, 0.07),
+    inset 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.clay-button {
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease;
+}
+.clay-button:active {
+  transform: translateY(4px) scale(0.98);
+}
+
+/* Safe area helpers for iPad / iPhone fullscreen PWA */
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+/* Gentle floating motion for decorative clouds, stars, and bubbles */
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+@keyframes float-drift {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(12px) translateY(-6px);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+.animate-float-drift {
+  animation: float-drift 8s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+/* 3D Flip card helpers for Kakak Story Flashcard (Phase 3) */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Hide scrollbars nicely */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
