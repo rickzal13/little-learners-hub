@@ -14,6 +14,8 @@ Aplikasi web belajar interaktif yang tenang, ceria, dan offline-friendly (PWA) u
 - **Ruang Toddler (`/adik`):** *Zero failure state*, target sentuh ≥ `100px × 100px`:
   - **Kartu Hewan & Benda (`/adik/flashcards`):** Filter kategori, swipe & panah besar, bunyi/TTS `id-ID`.
   - **Gelembung Ajaib (`/adik/bubbles`):** Gelembung pastel melayang dengan sparkle & nada pentatonik.
+  - **Cilukba! (`/adik/peekaboo`):** 4 tempat sembunyi grid 2×2 (semak, kado, awan, pintu) dengan hewan dinamis dari DB/fallback + suara *"Cilukba!"*.
+  - **Beri Makan Hewan (`/adik/feed`):** Tap makanan besar untuk menyuapi hewan lucu dengan animasi melengkung, reaksi ekstra untuk makanan favorit, & SFX kunyah lembut.
 - **Portal Admin AI (`/admin-login` → `/admin`):**
   - Berbagi database Postgres dengan `personal-growth-hub` (reuse `public.users`, `public.sessions`, dan `public.admin_login_attempts`).
   - Login `super_admin` (`scrypt`) + rate-limit + **Cloudflare Turnstile CAPTCHA**.

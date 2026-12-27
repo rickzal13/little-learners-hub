@@ -1,6 +1,14 @@
 'use client';
 
-type SoundKind = 'pop' | 'chime' | 'boing' | 'softWrong' | 'flip' | 'win';
+type SoundKind =
+  | 'pop'
+  | 'chime'
+  | 'boing'
+  | 'softWrong'
+  | 'flip'
+  | 'win'
+  | 'munch'
+  | 'peekaboo';
 
 const PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
@@ -166,6 +174,38 @@ export function playSfx(kind: SoundKind): void {
           duration: 0.32,
           gain: 0.15,
         });
+      });
+      break;
+    case 'munch':
+      // Gentle playful chewing pops for Beri Makan Hewan
+      [0, 0.12, 0.24].forEach((offset, idx) => {
+        playTone(ctx, {
+          type: 'sine',
+          startFreq: idx === 1 ? 340 : 280,
+          endFreq: idx === 1 ? 470 : 390,
+          startTime: now + offset,
+          duration: 0.09,
+          gain: 0.13,
+        });
+      });
+      break;
+    case 'peekaboo':
+      // Cheerful two-note "Ci-luk-ba!" chime
+      playTone(ctx, {
+        type: 'sine',
+        startFreq: 420,
+        endFreq: 560,
+        startTime: now,
+        duration: 0.11,
+        gain: 0.13,
+      });
+      playTone(ctx, {
+        type: 'triangle',
+        startFreq: 660,
+        endFreq: 880,
+        startTime: now + 0.12,
+        duration: 0.2,
+        gain: 0.15,
       });
       break;
   }
