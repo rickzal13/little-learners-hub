@@ -54,25 +54,34 @@ export function FeedAnimalGame() {
         setMood('full');
         setReactionText(animal.fullPhrase);
         playSfx('chime');
-        speakIndonesian(animal.fullPhrase);
+        speakIndonesian(
+          animal.fullPhrase,
+          `/audio/feed/${animal.id}-full.mp3`
+        );
         window.setTimeout(() => {
           switchAnimal();
-        }, 1850);
+        }, 2100);
       } else if (isFavorite) {
         setMood('favorite');
         setReactionText(animal.favoritePhrase);
         playSfx('chime');
-        speakIndonesian(animal.favoritePhrase);
+        speakIndonesian(
+          animal.favoritePhrase,
+          `/audio/feed/${animal.id}-favorite.mp3`
+        );
         window.setTimeout(() => {
           setMood((curr) => (curr === 'favorite' ? 'idle' : curr));
-        }, 1150);
+        }, 1250);
       } else {
         setMood('happy');
         setReactionText(animal.happyPhrase);
-        speakIndonesian(animal.happyPhrase);
+        speakIndonesian(
+          animal.happyPhrase,
+          `/audio/feed/${animal.id}-happy.mp3`
+        );
         window.setTimeout(() => {
           setMood((curr) => (curr === 'happy' ? 'idle' : curr));
-        }, 950);
+        }, 1050);
       }
     }, 360);
   };

@@ -15,15 +15,31 @@ const PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 let audioCtx: AudioContext | null = null;
 let mutedFlag = false;
 let pentatonicIndex = 0;
+let activeAudio: HTMLAudioElement | null = null;
 
-export function setSoundMuted(muted: boolean): void {
-  mutedFlag = muted;
-  if (muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+function stopActiveSpeech(): void {
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // Ignore audio pause errors
+    }
+    activeAudio = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
     } catch {
       // Ignore synthesis cancel errors
     }
+  }
+}
+
+export function setSoundMuted(muted: boolean): void {
+  mutedFlag = muted;
+  if (muted) {
+    stopActiveSpeech();
   }
 }
 
@@ -237,9 +253,20 @@ export function playPentatonicBubble(): void {
 export function speakIndonesian(text: string, audioUrl?: string): void {
   if (mutedFlag || typeof window === 'undefined') return;
 
+  stopActiveSpeech();
+
   if (audioUrl) {
     const audio = new Audio(audioUrl);
+    activeAudio = audio;
+    audio.onended = () => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+      }
+    };
     audio.play().catch(() => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+      }
       speakWithSynthesis(text);
     });
     return;

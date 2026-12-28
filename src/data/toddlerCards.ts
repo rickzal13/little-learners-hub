@@ -8,6 +8,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Kucing',
     illustration: '🐱',
     audioText: 'Kucing! Meong, meong!',
+    audioUrl: '/audio/cards/toddler-hewan-01.mp3',
     isActive: true,
   },
   {
@@ -16,6 +17,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Gajah',
     illustration: '🐘',
     audioText: 'Gajah! Telinganya besar!',
+    audioUrl: '/audio/cards/toddler-hewan-02.mp3',
     isActive: true,
   },
   {
@@ -24,6 +26,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Bebek',
     illustration: '🦆',
     audioText: 'Bebek! Kwek, kwek, kwek!',
+    audioUrl: '/audio/cards/toddler-hewan-03.mp3',
     isActive: true,
   },
   {
@@ -32,6 +35,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Singa',
     illustration: '🦁',
     audioText: 'Singa! Roar, singa yang gagah!',
+    audioUrl: '/audio/cards/toddler-hewan-04.mp3',
     isActive: true,
   },
   {
@@ -40,6 +44,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Sapi',
     illustration: '🐮',
     audioText: 'Sapi! Moo, moo!',
+    audioUrl: '/audio/cards/toddler-hewan-05.mp3',
     isActive: true,
   },
   {
@@ -48,6 +53,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Kelinci',
     illustration: '🐰',
     audioText: 'Kelinci! Lompat, lompat!',
+    audioUrl: '/audio/cards/toddler-hewan-06.mp3',
     isActive: true,
   },
 
@@ -58,6 +64,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Apel',
     illustration: '🍎',
     audioText: 'Apel! Warnanya merah dan manis!',
+    audioUrl: '/audio/cards/toddler-buah-01.mp3',
     isActive: true,
   },
   {
@@ -66,6 +73,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Pisang',
     illustration: '🍌',
     audioText: 'Pisang! Warnanya kuning dan lembut!',
+    audioUrl: '/audio/cards/toddler-buah-02.mp3',
     isActive: true,
   },
   {
@@ -74,6 +82,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Semangka',
     illustration: '🍉',
     audioText: 'Semangka! Segar sekali!',
+    audioUrl: '/audio/cards/toddler-buah-03.mp3',
     isActive: true,
   },
   {
@@ -82,6 +91,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Jeruk',
     illustration: '🍊',
     audioText: 'Jeruk! Bulat dan segar!',
+    audioUrl: '/audio/cards/toddler-buah-04.mp3',
     isActive: true,
   },
   {
@@ -90,6 +100,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Stroberi',
     illustration: '🍓',
     audioText: 'Stroberi! Kecil, merah, dan manis!',
+    audioUrl: '/audio/cards/toddler-buah-05.mp3',
     isActive: true,
   },
   {
@@ -98,6 +109,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Anggur',
     illustration: '🍇',
     audioText: 'Anggur! Banyak sekali buahnya!',
+    audioUrl: '/audio/cards/toddler-buah-06.mp3',
     isActive: true,
   },
 
@@ -108,6 +120,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Mobil',
     illustration: '🚗',
     audioText: 'Mobil! Tin tin, brmm!',
+    audioUrl: '/audio/cards/toddler-kendaraan-01.mp3',
     isActive: true,
   },
   {
@@ -116,6 +129,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Kereta',
     illustration: '🚂',
     audioText: 'Kereta! Tuut, tuut, gujes gujes!',
+    audioUrl: '/audio/cards/toddler-kendaraan-02.mp3',
     isActive: true,
   },
   {
@@ -124,6 +138,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Pesawat',
     illustration: '✈️',
     audioText: 'Pesawat! Terbang tinggi di langit!',
+    audioUrl: '/audio/cards/toddler-kendaraan-03.mp3',
     isActive: true,
   },
   {
@@ -132,6 +147,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Kapal',
     illustration: '🚢',
     audioText: 'Kapal! Berlayar di laut!',
+    audioUrl: '/audio/cards/toddler-kendaraan-04.mp3',
     isActive: true,
   },
   {
@@ -140,6 +156,7 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Sepeda',
     illustration: '🚲',
     audioText: 'Sepeda! Kring, kring!',
+    audioUrl: '/audio/cards/toddler-kendaraan-05.mp3',
     isActive: true,
   },
   {
@@ -148,9 +165,34 @@ export const STATIC_TODDLER_CARDS: ToddlerCard[] = [
     label: 'Pemadam',
     illustration: '🚒',
     audioText: 'Mobil pemadam! Ngiung, ngiung!',
+    audioUrl: '/audio/cards/toddler-kendaraan-06.mp3',
     isActive: true,
   },
 ];
+
+const CARD_AUDIO_BY_LABEL = new Map(
+  STATIC_TODDLER_CARDS.map((card) => [
+    `${card.category.toLowerCase()}:${card.label.toLowerCase()}`,
+    card.audioUrl,
+  ])
+);
+
+const PEEKABOO_AUDIO_BY_LABEL = new Map(
+  STATIC_TODDLER_CARDS.filter((card) => card.category === 'hewan').map(
+    (card) => [card.label.toLowerCase(), `/audio/peekaboo/${card.id}.mp3`]
+  )
+);
+
+export function resolveToddlerCardAudioUrl(card: ToddlerCard): string | undefined {
+  if (card.audioUrl) return card.audioUrl;
+  return CARD_AUDIO_BY_LABEL.get(
+    `${card.category.toLowerCase()}:${card.label.toLowerCase()}`
+  );
+}
+
+export function resolvePeekabooAudioUrl(card: ToddlerCard): string | undefined {
+  return PEEKABOO_AUDIO_BY_LABEL.get(card.label.toLowerCase());
+}
 
 export const TODDLER_CATEGORY_META: {
   id: string;

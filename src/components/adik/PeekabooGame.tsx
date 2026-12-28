@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles, Volume2 } from 'lucide-react';
-import { STATIC_TODDLER_CARDS } from '@/data/toddlerCards';
+import {
+  STATIC_TODDLER_CARDS,
+  resolvePeekabooAudioUrl,
+} from '@/data/toddlerCards';
 import type { ToddlerCard } from '@/lib/types';
 import { playSfx, speakIndonesian } from '@/utils/sound';
 
@@ -94,7 +97,10 @@ export function PeekabooGame() {
       playSfx('peekaboo');
       const spoken = animal.audioText || animal.label;
       window.setTimeout(() => {
-        speakIndonesian(`Cilukba! ${spoken}`, animal.audioUrl);
+        speakIndonesian(
+          `Cilukba! ${spoken}`,
+          resolvePeekabooAudioUrl(animal) ?? animal.audioUrl
+        );
       }, 140);
 
       setRevealed((prev) => prev.map((v, i) => (i === spotIdx ? true : v)));

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 import {
   STATIC_TODDLER_CARDS,
   TODDLER_CATEGORY_META,
+  resolveToddlerCardAudioUrl,
 } from '@/data/toddlerCards';
 import type { ToddlerCard } from '@/lib/types';
 import { playSfx, speakIndonesian } from '@/utils/sound';
@@ -82,7 +83,7 @@ export function ToddlerFlashcards() {
     playSfx('boing');
     speakIndonesian(
       currentCard.audioText || currentCard.label,
-      currentCard.audioUrl
+      resolveToddlerCardAudioUrl(currentCard)
     );
   };
 
