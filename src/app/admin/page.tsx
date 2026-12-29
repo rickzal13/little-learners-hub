@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import { getAiProviderStatus } from '@/lib/server/aiProvider';
 import { getServerAdminUser } from '@/lib/server/auth';
-import { isGeminiConfigured } from '@/lib/server/gemini';
 
 export const metadata: Metadata = {
   title: 'Admin AI — MainFokus',
@@ -21,10 +21,14 @@ async function AdminContent() {
     redirect('/admin-login');
   }
 
+  const aiStatus = getAiProviderStatus();
+
   return (
     <AdminDashboard
       user={user}
-      initialGeminiConfigured={isGeminiConfigured()}
+      initialGeminiConfigured={aiStatus.geminiConfigured}
+      initialDeepseekConfigured={aiStatus.deepseekConfigured}
+      initialPrimaryProvider={aiStatus.primaryProvider}
     />
   );
 }

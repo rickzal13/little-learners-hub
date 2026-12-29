@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ArrowRight,
+  Blocks,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Database,
   Eye,
   EyeOff,
+  FolderOpen,
   Home,
   Layers,
   Loader2,
@@ -16,7 +21,14 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MainFokusLogo } from '@/components/StorybookDecorations';
-import type { AuthUser, StoryCard, ToddlerCard } from '@/lib/types';
+import type {
+  AuthUser,
+  BarModelCategory,
+  BarModelDifficulty,
+  BarModelProblem,
+  StoryCard,
+  ToddlerCard,
+} from '@/lib/types';
 
 const STORY_CATEGORIES = [
   { id: 'Sebab-Akibat & Pemahaman Alur', label: 'Sebab-Akibat', emoji: '🌱' },
@@ -34,33 +46,85 @@ const TODDLER_CATEGORIES = [
   { id: 'benda', label: 'Benda Rumah', emoji: '🏠' },
 ] as const;
 
+const BAR_MODEL_CATEGORIES: {
+  id: BarModelCategory;
+  label: string;
+  emoji: string;
+}[] = [
+  { id: 'part-whole', label: 'Bagian–Utuh', emoji: '🧩' },
+  { id: 'comparison', label: 'Perbandingan', emoji: '⚖️' },
+  { id: 'equal-parts', label: 'Bagian Sama', emoji: '📦' },
+  { id: 'two-step', label: 'Dua Langkah', emoji: '🪜' },
+];
+
+const BAR_MODEL_DIFFICULTIES: {
+  id: BarModelDifficulty;
+  label: string;
+}[] = [
+  { id: 'dasar', label: 'Dasar' },
+  { id: 'menengah', label: 'Menengah' },
+  { id: 'tantangan', label: 'Tantangan' },
+];
+
+type AdminContentKind = 'story' | 'toddler' | 'bar-model';
+type ProviderPreference = 'auto' | 'deepseek' | 'gemini';
+type AdminSection = 'generator' | 'library';
+
 interface AdminDashboardProps {
   user: AuthUser;
   initialGeminiConfigured: boolean;
+  initialDeepseekConfigured: boolean;
+  initialPrimaryProvider: 'deepseek' | 'gemini';
 }
 
 export function AdminDashboard({
   user,
   initialGeminiConfigured,
+  initialDeepseekConfigured,
+  initialPrimaryProvider,
 }: AdminDashboardProps) {
   const router = useRouter();
-  const [kind, setKind] = useState<'story' | 'toddler'>('story');
+
+  // Top-level section switcher (keeps Generator AI & Daftar Konten completely separate)
+  const [section, setSection] = useState<AdminSection>('generator');
+
+  // Independent state for Generator AI section
+  const [genKind, setGenKind] = useState<AdminContentKind>('bar-model');
+  const [provider, setProvider] = useState<ProviderPreference>('auto');
   const [storyCategory, setStoryCategory] = useState(STORY_CATEGORIES[0].id);
   const [toddlerCategory, setToddlerCategory] =
     useState<(typeof TODDLER_CATEGORIES)[number]['id']>('hewan');
+  const [barModelCategory, setBarModelCategory] =
+    useState<BarModelCategory>('part-whole');
+  const [barModelDifficulty, setBarModelDifficulty] =
+    useState<BarModelDifficulty>('dasar');
   const [count, setCount] = useState(1);
-
-  const [stories, setStories] = useState<StoryCard[]>([]);
-  const [toddlerCards, setToddlerCards] = useState<ToddlerCard[]>([]);
-  const [loadingList, setLoadingList] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [geminiConfigured, setGeminiConfigured] = useState(
-    initialGeminiConfigured
-  );
   const [statusMsg, setStatusMsg] = useState<{
     tone: 'ok' | 'error';
     text: string;
+    targetKind?: AdminContentKind;
   } | null>(null);
+
+  // Independent state for Daftar Konten (Library) section
+  const [listKind, setListKind] = useState<AdminContentKind>('bar-model');
+  const [page, setPage] = useState(1);
+  const [stories, setStories] = useState<StoryCard[]>([]);
+  const [toddlerCards, setToddlerCards] = useState<ToddlerCard[]>([]);
+  const [barModels, setBarModels] = useState<BarModelProblem[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+
+  const [geminiConfigured, setGeminiConfigured] = useState(
+    initialGeminiConfigured
+  );
+  const [deepseekConfigured, setDeepseekConfigured] = useState(
+    initialDeepseekConfigured
+  );
+  const [primaryProvider, setPrimaryProvider] = useState<'deepseek' | 'gemini'>(
+    initialPrimaryProvider
+  );
+
+  const anyAiConfigured = deepseekConfigured || geminiConfigured;
 
   const loadContent = useCallback(async () => {
     try {
@@ -72,14 +136,24 @@ export function AdminDashboard({
       if (!res.ok) return;
       const data = (await res.json()) as {
         geminiConfigured?: boolean;
+        deepseekConfigured?: boolean;
+        primaryProvider?: 'deepseek' | 'gemini';
         stories?: StoryCard[];
         toddlerCards?: ToddlerCard[];
+        barModels?: BarModelProblem[];
       };
       if (typeof data.geminiConfigured === 'boolean') {
         setGeminiConfigured(data.geminiConfigured);
       }
+      if (typeof data.deepseekConfigured === 'boolean') {
+        setDeepseekConfigured(data.deepseekConfigured);
+      }
+      if (data.primaryProvider) {
+        setPrimaryProvider(data.primaryProvider);
+      }
       setStories(data.stories ?? []);
       setToddlerCards(data.toddlerCards ?? []);
+      setBarModels(data.barModels ?? []);
     } finally {
       setLoadingList(false);
     }
@@ -97,15 +171,25 @@ export function AdminDashboard({
         if (!res.ok) return;
         const data = (await res.json()) as {
           geminiConfigured?: boolean;
+          deepseekConfigured?: boolean;
+          primaryProvider?: 'deepseek' | 'gemini';
           stories?: StoryCard[];
           toddlerCards?: ToddlerCard[];
+          barModels?: BarModelProblem[];
         };
         if (!active) return;
         if (typeof data.geminiConfigured === 'boolean') {
           setGeminiConfigured(data.geminiConfigured);
         }
+        if (typeof data.deepseekConfigured === 'boolean') {
+          setDeepseekConfigured(data.deepseekConfigured);
+        }
+        if (data.primaryProvider) {
+          setPrimaryProvider(data.primaryProvider);
+        }
         setStories(data.stories ?? []);
         setToddlerCards(data.toddlerCards ?? []);
+        setBarModels(data.barModels ?? []);
       })
       .finally(() => {
         if (active) setLoadingList(false);
@@ -115,28 +199,43 @@ export function AdminDashboard({
     };
   }, [router]);
 
-  const handleSelectKind = (next: 'story' | 'toddler') => {
-    setKind(next);
-    setCount(next === 'story' ? 1 : 3);
+  const handleSelectGenKind = (next: AdminContentKind) => {
+    setGenKind(next);
+    setCount(next === 'toddler' ? 3 : 1);
     setStatusMsg(null);
+  };
+
+  const handleSelectListKind = (next: AdminContentKind) => {
+    setListKind(next);
+    setPage(1);
   };
 
   const handleGenerate = async () => {
     setGenerating(true);
     setStatusMsg(null);
     try {
+      const payload =
+        genKind === 'story'
+          ? { kind: 'story', category: storyCategory, count, provider }
+          : genKind === 'toddler'
+            ? { kind: 'toddler', category: toddlerCategory, count, provider }
+            : {
+                kind: 'bar-model',
+                category: barModelCategory,
+                difficulty: barModelDifficulty,
+                count,
+                provider,
+              };
+
       const res = await fetch('/api/admin/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          kind === 'story'
-            ? { kind: 'story', category: storyCategory, count }
-            : { kind: 'toddler', category: toddlerCategory, count }
-        ),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         inserted?: unknown[];
+        providerUsed?: string;
         modelUsed?: string;
       };
 
@@ -149,9 +248,19 @@ export function AdminDashboard({
       }
 
       const added = data.inserted?.length ?? 0;
+      const kindLabel =
+        genKind === 'story'
+          ? 'cerita'
+          : genKind === 'toddler'
+            ? 'kartu toddler'
+            : 'soal bar model';
+      const providerLabel = data.providerUsed
+        ? `${data.providerUsed === 'deepseek' ? 'DeepSeek' : 'Gemini'} · ${data.modelUsed ?? ''}`
+        : data.modelUsed ?? 'AI';
       setStatusMsg({
         tone: 'ok',
-        text: `Berhasil menambahkan ${added} ${kind === 'story' ? 'cerita' : 'kartu toddler'} baru lewat AI (${data.modelUsed ?? 'Gemini'})!`,
+        text: `Berhasil menambahkan ${added} ${kindLabel} baru lewat AI (${providerLabel})!`,
+        targetKind: genKind,
       });
       await loadContent();
     } catch {
@@ -165,7 +274,7 @@ export function AdminDashboard({
   };
 
   const handleToggle = async (
-    type: 'story' | 'toddler',
+    type: AdminContentKind,
     id: string,
     currentActive: boolean
   ) => {
@@ -179,7 +288,7 @@ export function AdminDashboard({
     }
   };
 
-  const handleDelete = async (type: 'story' | 'toddler', id: string) => {
+  const handleDelete = async (type: AdminContentKind, id: string) => {
     const res = await fetch(`/api/admin/content/${type}/${id}`, {
       method: 'DELETE',
     });
@@ -193,6 +302,22 @@ export function AdminDashboard({
     router.replace('/admin-login');
   };
 
+  // Pagination for Library section only
+  const pageSize = listKind === 'toddler' ? 9 : 6;
+  const activeTotal =
+    listKind === 'story'
+      ? stories.length
+      : listKind === 'toddler'
+        ? toddlerCards.length
+        : barModels.length;
+  const totalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const pagedStories = stories.slice(startIdx, startIdx + pageSize);
+  const pagedToddlerCards = toddlerCards.slice(startIdx, startIdx + pageSize);
+  const pagedBarModels = barModels.slice(startIdx, startIdx + pageSize);
+  const totalAllItems = stories.length + toddlerCards.length + barModels.length;
+
   return (
     <main className="storybook-bg dot-pattern min-h-dvh pb-14">
       {/* Header */}
@@ -201,7 +326,7 @@ export function AdminDashboard({
           <MainFokusLogo className="h-11 w-11" />
           <div>
             <h1 className="font-display text-xl font-bold text-[#2d3142]">
-              Admin AI MainFokus
+              Admin MainFokus
             </h1>
             <p className="text-xs font-bold text-[#5c637a]">{user.email}</p>
           </div>
@@ -226,12 +351,24 @@ export function AdminDashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-6">
         {/* Status pills */}
         <div className="flex flex-wrap gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-extrabold text-emerald-800">
             <Database className="h-3.5 w-3.5" />
             Database Bersama Terhubung
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1 text-xs font-extrabold ${
+              deepseekConfigured
+                ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                : 'border-slate-200 bg-slate-50 text-slate-600'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {deepseekConfigured
+              ? 'DeepSeek AI Siap'
+              : 'DEEPSEEK_API_KEY belum diset'}
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1 text-xs font-extrabold ${
@@ -247,177 +384,497 @@ export function AdminDashboard({
           </span>
         </div>
 
-        {/* AI Generator Card (NO manual CRUD forms) */}
-        <section className="clay-card rounded-[2.25rem] border-4 border-white bg-white/95 p-6 sm:p-8">
-          <div className="mb-5">
-            <h2 className="font-display text-2xl font-bold text-[#2d3142]">
-              Generate Konten Baru dengan AI
-            </h2>
-            <p className="text-sm font-semibold text-[#5c637a]">
-              Cukup pilih jenis &amp; kategori — AI akan membuat kartu baru dan
-              langsung menyimpannya ke database.
-            </p>
-          </div>
+        {/* Dedicated Top-Level Section Tabs: Generator AI vs Daftar Konten */}
+        <div className="clay-card grid grid-cols-2 gap-2.5 rounded-3xl border-4 border-white bg-white/90 p-2">
+          <button
+            type="button"
+            onClick={() => setSection('generator')}
+            className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 font-display text-base font-bold transition ${
+              section === 'generator'
+                ? 'bg-gradient-to-b from-emerald-300 to-emerald-400 text-emerald-950 shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Sparkles className="h-5 w-5" />
+            Generator AI
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('library')}
+            className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 font-display text-base font-bold transition ${
+              section === 'library'
+                ? 'bg-gradient-to-b from-sky-300 to-sky-400 text-sky-950 shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <FolderOpen className="h-5 w-5" />
+            Daftar Konten ({totalAllItems})
+          </button>
+        </div>
 
-          {/* Type switch */}
-          <div className="mb-5 grid grid-cols-2 gap-3 rounded-3xl bg-slate-100 p-1.5">
-            <button
-              type="button"
-              onClick={() => handleSelectKind('story')}
-              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
-                kind === 'story'
-                  ? 'bg-sky-400 text-sky-950 shadow-sm'
-                  : 'text-slate-600 hover:bg-white/70'
-              }`}
-            >
-              <BookOpen className="h-5 w-5" />
-              Cerita Anak
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectKind('toddler')}
-              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
-                kind === 'toddler'
-                  ? 'bg-amber-300 text-amber-950 shadow-sm'
-                  : 'text-slate-600 hover:bg-white/70'
-              }`}
-            >
-              <Layers className="h-5 w-5" />
-              Kartu Toddler
-            </button>
-          </div>
-
-          {/* Category chips */}
-          <div className="mb-5">
-            <p className="mb-2 font-display text-sm font-bold text-[#2d3142]">
-              Pilih Kategori:
-            </p>
-            {kind === 'story' ? (
-              <div className="flex flex-wrap gap-2.5">
-                {STORY_CATEGORIES.map((cat) => {
-                  const active = storyCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setStoryCategory(cat.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
-                        active
-                          ? 'border-sky-400 bg-sky-100 text-sky-950 shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-sky-50'
-                      }`}
-                    >
-                      <span>{cat.emoji}</span>
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2.5">
-                {TODDLER_CATEGORIES.map((cat) => {
-                  const active = toddlerCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setToddlerCategory(cat.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
-                        active
-                          ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-amber-50'
-                      }`}
-                    >
-                      <span>{cat.emoji}</span>
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Count & Generate Button */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <span className="font-display text-sm font-bold text-[#2d3142]">
-                Jumlah:
-              </span>
-              {(kind === 'story' ? [1, 2, 3] : [3, 4, 5]).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setCount(n)}
-                  className={`h-10 w-10 cursor-pointer rounded-xl font-display text-sm font-bold transition ${
-                    count === n
-                      ? 'bg-[#2d3142] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
+        {/* SECTION 1: GENERATOR AI */}
+        {section === 'generator' ? (
+          <section className="clay-card rounded-[2.25rem] border-4 border-white bg-white/95 p-6 sm:p-8">
+            <div className="mb-6">
+              <h2 className="font-display text-2xl font-bold text-[#2d3142]">
+                Generator Konten AI
+              </h2>
+              <p className="text-sm font-semibold text-[#5c637a]">
+                Buat soal &amp; kartu baru otomatis menggunakan AI. Hasilnya
+                langsung tersimpan ke database dan muncul di tab Daftar Konten.
+              </p>
             </div>
 
-            <button
-              type="button"
-              disabled={generating || !geminiConfigured}
-              onClick={handleGenerate}
-              className="clay-button inline-flex cursor-pointer items-center justify-center gap-2 rounded-3xl border-b-[6px] border-emerald-600 bg-gradient-to-b from-emerald-300 to-emerald-400 px-6 py-3.5 font-display text-base font-bold text-emerald-950 shadow-md disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              {generating ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Sedang Membuat...
-                </>
+            {/* Step 1: Jenis Konten */}
+            <div className="mb-5">
+              <p className="mb-2 font-display text-sm font-bold text-[#2d3142]">
+                1. Pilih Jenis Konten
+              </p>
+              <div className="grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-3 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleSelectGenKind('bar-model')}
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                    genKind === 'bar-model'
+                      ? 'bg-violet-300 text-violet-950 shadow-sm'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  <Blocks className="h-5 w-5" />
+                  Singapore Math
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectGenKind('story')}
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                    genKind === 'story'
+                      ? 'bg-sky-400 text-sky-950 shadow-sm'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  <BookOpen className="h-5 w-5" />
+                  Cerita Anak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectGenKind('toddler')}
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                    genKind === 'toddler'
+                      ? 'bg-amber-300 text-amber-950 shadow-sm'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  <Layers className="h-5 w-5" />
+                  Kartu Toddler
+                </button>
+              </div>
+            </div>
+
+            {/* Step 2: Kategori / Pola & Level */}
+            <div className="mb-5">
+              <p className="mb-2 font-display text-sm font-bold text-[#2d3142]">
+                {genKind === 'bar-model'
+                  ? '2. Pilih Pola & Level'
+                  : '2. Pilih Kategori'}
+              </p>
+              {genKind === 'story' ? (
+                <div className="flex flex-wrap gap-2.5">
+                  {STORY_CATEGORIES.map((cat) => {
+                    const active = storyCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setStoryCategory(cat.id)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
+                          active
+                            ? 'border-sky-400 bg-sky-100 text-sky-950 shadow-sm'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-sky-50'
+                        }`}
+                      >
+                        <span>{cat.emoji}</span>
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : genKind === 'toddler' ? (
+                <div className="flex flex-wrap gap-2.5">
+                  {TODDLER_CATEGORIES.map((cat) => {
+                    const active = toddlerCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setToddlerCategory(cat.id)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
+                          active
+                            ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-sm'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-amber-50'
+                        }`}
+                      >
+                        <span>{cat.emoji}</span>
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
-                <>
-                  <Sparkles className="h-5 w-5" />
-                  Generate dengan AI
-                </>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2.5">
+                    {BAR_MODEL_CATEGORIES.map((cat) => {
+                      const active = barModelCategory === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setBarModelCategory(cat.id)}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
+                            active
+                              ? 'border-violet-400 bg-violet-100 text-violet-950 shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-violet-50'
+                          }`}
+                        >
+                          <span>{cat.emoji}</span>
+                          {cat.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-xs font-bold text-[#5c637a]">
+                      Level:
+                    </span>
+                    {BAR_MODEL_DIFFICULTIES.map((diff) => {
+                      const active = barModelDifficulty === diff.id;
+                      return (
+                        <button
+                          key={diff.id}
+                          type="button"
+                          onClick={() => setBarModelDifficulty(diff.id)}
+                          className={`cursor-pointer rounded-xl border-2 px-3.5 py-1.5 font-display text-xs font-bold transition ${
+                            active
+                              ? 'border-indigo-400 bg-indigo-100 text-indigo-950 shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {diff.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-            </button>
-          </div>
+            </div>
 
-          {statusMsg ? (
-            <p
-              className={`mt-4 rounded-2xl px-4 py-3 text-sm font-bold ${
-                statusMsg.tone === 'ok'
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'bg-rose-50 text-rose-700'
-              }`}
-            >
-              {statusMsg.text}
-            </p>
-          ) : null}
-        </section>
+            {/* Step 3: Provider & Jumlah Generate */}
+            <div className="mb-6 space-y-4 rounded-3xl border-2 border-slate-100 bg-slate-50/80 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-sm font-bold text-[#2d3142]">
+                  3. Provider AI:
+                </span>
+                {(
+                  [
+                    {
+                      id: 'auto',
+                      label: `Otomatis (${primaryProvider === 'deepseek' ? 'DeepSeek → Gemini' : 'Gemini → DeepSeek'})`,
+                      disabled: !anyAiConfigured,
+                    },
+                    {
+                      id: 'deepseek',
+                      label: 'DeepSeek',
+                      disabled: !deepseekConfigured,
+                    },
+                    {
+                      id: 'gemini',
+                      label: 'Gemini',
+                      disabled: !geminiConfigured,
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={opt.disabled}
+                    onClick={() => setProvider(opt.id)}
+                    className={`cursor-pointer rounded-xl border-2 px-3 py-1.5 font-display text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                      provider === opt.id
+                        ? 'border-[#2d3142] bg-[#2d3142] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
-        {/* Existing Generated Items (toggle active / delete only) */}
-        <section className="clay-card rounded-[2.25rem] border-4 border-white bg-white/95 p-6">
-          <h2 className="font-display mb-4 text-xl font-bold text-[#2d3142]">
-            {kind === 'story'
-              ? `Daftar Cerita Anak (${stories.length})`
-              : `Daftar Kartu Toddler (${toddlerCards.length})`}
-          </h2>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display text-sm font-bold text-[#2d3142]">
+                    Jumlah yang dibuat:
+                  </span>
+                  {(genKind === 'toddler' ? [3, 4, 5] : [1, 2, 3]).map((n) => {
+                    const unitLabel =
+                      genKind === 'toddler'
+                        ? 'kartu'
+                        : genKind === 'story'
+                          ? 'cerita'
+                          : 'soal';
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setCount(n)}
+                        className={`h-10 cursor-pointer rounded-xl px-3.5 font-display text-sm font-bold transition ${
+                          count === n
+                            ? 'bg-[#2d3142] text-white shadow-xs'
+                            : 'border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {n} {unitLabel}
+                      </button>
+                    );
+                  })}
+                </div>
 
-          {loadingList ? (
-            <p className="py-6 text-center text-sm font-bold text-slate-400">
-              Memuat daftar konten...
-            </p>
-          ) : kind === 'story' ? (
-            stories.length === 0 ? (
-              <p className="py-6 text-center text-sm font-semibold text-slate-500">
-                Belum ada cerita di database. Pilih kategori lalu klik Generate
-                dengan AI!
+                <button
+                  type="button"
+                  disabled={generating || !anyAiConfigured}
+                  onClick={handleGenerate}
+                  className="clay-button inline-flex cursor-pointer items-center justify-center gap-2 rounded-3xl border-b-[6px] border-emerald-600 bg-gradient-to-b from-emerald-300 to-emerald-400 px-6 py-3.5 font-display text-base font-bold text-emerald-950 shadow-md disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  {generating ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Sedang Membuat...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-5 w-5" />
+                      Generate {count}{' '}
+                      {genKind === 'toddler'
+                        ? 'Kartu'
+                        : genKind === 'story'
+                          ? 'Cerita'
+                          : 'Soal'}{' '}
+                      dengan AI
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {statusMsg ? (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold ${
+                  statusMsg.tone === 'ok'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-rose-50 text-rose-700'
+                }`}
+              >
+                <span>{statusMsg.text}</span>
+                {statusMsg.tone === 'ok' && statusMsg.targetKind ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListKind(statusMsg.targetKind!);
+                      setPage(1);
+                      setSection('library');
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-display text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    Lihat di Daftar Konten
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+        ) : (
+          /* SECTION 2: DAFTAR KONTEN (LIBRARY + PAGINATION) */
+          <section className="clay-card rounded-[2.25rem] border-4 border-white bg-white/95 p-6 sm:p-8">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-[#2d3142]">
+                  Daftar Konten Database
+                </h2>
+                <p className="text-sm font-semibold text-[#5c637a]">
+                  Aktifkan, nonaktifkan, atau hapus konten yang tersimpan di
+                  Neon Postgres.
+                </p>
+              </div>
+            </div>
+
+            {/* Library category filter tabs */}
+            <div className="mb-5 grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-3 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectListKind('bar-model')}
+                className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 font-display text-sm font-bold transition ${
+                  listKind === 'bar-model'
+                    ? 'bg-violet-300 text-violet-950 shadow-sm'
+                    : 'text-slate-600 hover:bg-white/70'
+                }`}
+              >
+                <Blocks className="h-4 w-4" />
+                Singapore Math ({barModels.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectListKind('story')}
+                className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 font-display text-sm font-bold transition ${
+                  listKind === 'story'
+                    ? 'bg-sky-400 text-sky-950 shadow-sm'
+                    : 'text-slate-600 hover:bg-white/70'
+                }`}
+              >
+                <BookOpen className="h-4 w-4" />
+                Cerita Anak ({stories.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectListKind('toddler')}
+                className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 font-display text-sm font-bold transition ${
+                  listKind === 'toddler'
+                    ? 'bg-amber-300 text-amber-950 shadow-sm'
+                    : 'text-slate-600 hover:bg-white/70'
+                }`}
+              >
+                <Layers className="h-4 w-4" />
+                Kartu Toddler ({toddlerCards.length})
+              </button>
+            </div>
+
+            {loadingList ? (
+              <p className="py-8 text-center text-sm font-bold text-slate-400">
+                Memuat daftar konten...
+              </p>
+            ) : listKind === 'story' ? (
+              stories.length === 0 ? (
+                <p className="py-8 text-center text-sm font-semibold text-slate-500">
+                  Belum ada cerita di database. Buka tab Generator AI untuk
+                  membuat cerita baru!
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {pagedStories.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 ${
+                        item.isActive
+                          ? 'border-sky-100 bg-sky-50/40'
+                          : 'border-slate-200 bg-slate-50 opacity-65'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-base font-bold text-[#2d3142]">
+                          {item.illustration} {item.title}
+                        </p>
+                        <p className="truncate text-xs font-semibold text-[#5c637a]">
+                          {item.focus} · {item.questions.length} pertanyaan
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggle('story', item.id, Boolean(item.isActive))
+                          }
+                          aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm hover:bg-slate-100"
+                        >
+                          {item.isActive ? (
+                            <Eye className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 text-slate-400" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('story', item.id)}
+                          aria-label="Hapus cerita"
+                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : listKind === 'toddler' ? (
+              toddlerCards.length === 0 ? (
+                <p className="py-8 text-center text-sm font-semibold text-slate-500">
+                  Belum ada kartu toddler di database. Buka tab Generator AI
+                  untuk membuat kartu baru!
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                  {pagedToddlerCards.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`flex items-center justify-between gap-2 rounded-2xl border-2 p-3 ${
+                        item.isActive
+                          ? 'border-amber-100 bg-amber-50/40'
+                          : 'border-slate-200 bg-slate-50 opacity-65'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="text-3xl">{item.illustration}</span>
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-sm font-bold text-[#2d3142]">
+                            {item.label}
+                          </p>
+                          <p className="text-[11px] font-bold text-amber-700 capitalize">
+                            {item.category}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggle(
+                              'toddler',
+                              item.id,
+                              Boolean(item.isActive)
+                            )
+                          }
+                          aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white shadow-sm hover:bg-slate-100"
+                        >
+                          {item.isActive ? (
+                            <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('toddler', item.id)}
+                          aria-label="Hapus kartu"
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : barModels.length === 0 ? (
+              <p className="py-8 text-center text-sm font-semibold text-slate-500">
+                Belum ada soal Singapore Math di database. Buka tab Generator AI
+                untuk membuat soal baru!
               </p>
             ) : (
               <div className="space-y-2.5">
-                {stories.map((item) => (
+                {pagedBarModels.map((item) => (
                   <div
                     key={item.id}
                     className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 ${
                       item.isActive
-                        ? 'border-sky-100 bg-sky-50/40'
+                        ? 'border-violet-100 bg-violet-50/40'
                         : 'border-slate-200 bg-slate-50 opacity-65'
                     }`}
                   >
@@ -426,14 +883,21 @@ export function AdminDashboard({
                         {item.illustration} {item.title}
                       </p>
                       <p className="truncate text-xs font-semibold text-[#5c637a]">
-                        {item.focus} · {item.questions.length} pertanyaan
+                        {BAR_MODEL_CATEGORIES.find((c) => c.id === item.category)
+                          ?.label ?? item.category}{' '}
+                        · Level {item.difficulty} · {item.steps.length} langkah ·
+                        Jawaban: {item.finalAnswer} {item.unit}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
-                          handleToggle('story', item.id, Boolean(item.isActive))
+                          handleToggle(
+                            'bar-model',
+                            item.id,
+                            Boolean(item.isActive)
+                          )
                         }
                         aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
                         className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm hover:bg-slate-100"
@@ -446,8 +910,8 @@ export function AdminDashboard({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete('story', item.id)}
-                        aria-label="Hapus cerita"
+                        onClick={() => handleDelete('bar-model', item.id)}
+                        aria-label="Hapus soal bar model"
                         className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -456,63 +920,57 @@ export function AdminDashboard({
                   </div>
                 ))}
               </div>
-            )
-          ) : toddlerCards.length === 0 ? (
-            <p className="py-6 text-center text-sm font-semibold text-slate-500">
-              Belum ada kartu toddler di database. Pilih kategori lalu klik
-              Generate dengan AI!
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-              {toddlerCards.map((item) => (
-                <div
-                  key={item.id}
-                  className={`flex items-center justify-between gap-2 rounded-2xl border-2 p-3 ${
-                    item.isActive
-                      ? 'border-amber-100 bg-amber-50/40'
-                      : 'border-slate-200 bg-slate-50 opacity-65'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="text-3xl">{item.illustration}</span>
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold text-[#2d3142]">
-                        {item.label}
-                      </p>
-                      <p className="text-[11px] font-bold text-amber-700 capitalize">
-                        {item.category}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleToggle('toddler', item.id, Boolean(item.isActive))
-                      }
-                      aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white shadow-sm hover:bg-slate-100"
-                    >
-                      {item.isActive ? (
-                        <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <EyeOff className="h-3.5 w-3.5 text-slate-400" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete('toddler', item.id)}
-                      aria-label="Hapus kartu"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+            )}
+
+            {!loadingList && totalPages > 1 ? (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-slate-100 pt-4">
+                <p className="text-xs font-bold text-[#5c637a]">
+                  Menampilkan {startIdx + 1}–
+                  {Math.min(startIdx + pageSize, activeTotal)} dari {activeTotal}{' '}
+                  item · Halaman {safePage} / {totalPages}
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    aria-label="Halaman sebelumnya"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Prev
+                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                    (pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setPage(pageNum)}
+                        className={`h-9 min-w-[2.25rem] cursor-pointer rounded-xl px-2 font-display text-xs font-bold transition ${
+                          pageNum === safePage
+                            ? 'bg-[#2d3142] text-white shadow-xs'
+                            : 'border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    aria-label="Halaman berikutnya"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+              </div>
+            ) : null}
+          </section>
+        )}
       </div>
     </main>
   );

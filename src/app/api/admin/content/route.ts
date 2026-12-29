@@ -1,7 +1,8 @@
 import { connection, NextResponse } from 'next/server';
+import { getAiProviderStatus } from '@/lib/server/aiProvider';
 import { requireAdminUser } from '@/lib/server/auth';
+import { getAdminBarModelProblems } from '@/lib/server/contentRepo';
 import { getDb, isDatabaseConfigured } from '@/lib/server/db';
-import { isGeminiConfigured } from '@/lib/server/gemini';
 import { jsonError } from '@/lib/server/http';
 
 export async function GET() {
@@ -15,7 +16,7 @@ export async function GET() {
 
   try {
     const sql = getDb();
-    const [stories, toddlerCards] = await Promise.all([
+    const [stories, toddlerCards, barModels] = await Promise.all([
       sql`
         select id, age_group as "ageGroup", focus, title, illustration, story, questions, is_active as "isActive", created_at::text as "createdAt"
         from public.story_cards
@@ -26,14 +27,20 @@ export async function GET() {
         from public.toddler_cards
         order by created_at desc
       `,
+      getAdminBarModelProblems(),
     ]);
+
+    const aiStatus = getAiProviderStatus();
 
     return NextResponse.json(
       {
         dbConfigured: true,
-        geminiConfigured: isGeminiConfigured(),
+        geminiConfigured: aiStatus.geminiConfigured,
+        deepseekConfigured: aiStatus.deepseekConfigured,
+        primaryProvider: aiStatus.primaryProvider,
         stories,
         toddlerCards,
+        barModels,
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

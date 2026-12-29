@@ -1,4 +1,66 @@
-export type ProfileMode = 'kakak' | 'adik';
+export type ProfileMode = 'kakak' | 'adik' | 'bar-model';
+
+export type BarModelCategory =
+  | 'part-whole'
+  | 'comparison'
+  | 'equal-parts'
+  | 'two-step';
+
+export type BarModelDifficulty = 'dasar' | 'menengah' | 'tantangan';
+
+export type BarColor = 'sky' | 'mint' | 'peach' | 'lemon' | 'lavender' | 'pink';
+
+export interface BarSegment {
+  id: string;
+  label: string;
+  value: number | null;
+  isUnknown?: boolean;
+  color: BarColor;
+  units?: number;
+}
+
+export interface BarRow {
+  id: string;
+  rowLabel: string;
+  segments: BarSegment[];
+  totalLabel?: string;
+  totalValue?: number | null;
+  totalIsUnknown?: boolean;
+}
+
+export type BarModelStepType =
+  | 'identify-model'
+  | 'choose-operation'
+  | 'calculate-answer';
+
+export interface BarModelStep {
+  id: number;
+  prompt: string;
+  stepType: BarModelStepType;
+  hint: string;
+  targetSlotId?: string;
+  choices: string[];
+  correctChoice: string;
+  explanation: string;
+}
+
+export interface BarModelProblem {
+  id: string;
+  title: string;
+  category: BarModelCategory;
+  difficulty: BarModelDifficulty;
+  illustration: string;
+  story: string;
+  unit: string;
+  bars: BarRow[];
+  differenceLabel?: string;
+  differenceValue?: number | null;
+  steps: BarModelStep[];
+  finalAnswer: number;
+  parentTip: string;
+  isActive?: boolean;
+  createdAt?: string;
+}
 
 export type RestTimerOption = 0 | 10 | 15 | 20;
 

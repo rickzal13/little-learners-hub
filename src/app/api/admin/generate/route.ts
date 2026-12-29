@@ -1,20 +1,40 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import {
+  barModelCategorySchema,
+  barModelDifficultySchema,
+} from '@/lib/barModelSchema';
+import { runStructuredAi } from '@/lib/server/aiProvider';
 import { requireAdminUser } from '@/lib/server/auth';
-import { getDb, isDatabaseConfigured } from '@/lib/server/db';
-import { GeminiApiError, runStructuredGemini } from '@/lib/server/gemini';
+import { generateBarModelProblemsBatch } from '@/lib/server/barModelGenerator';
+import { getDb, getPostgresErrorCode, isDatabaseConfigured } from '@/lib/server/db';
+import { DeepSeekApiError } from '@/lib/server/deepseek';
+import { GeminiApiError } from '@/lib/server/gemini';
 import { jsonError, readJsonBody, requireSameOrigin } from '@/lib/server/http';
+
+const providerPreferenceSchema = z
+  .enum(['auto', 'deepseek', 'gemini'])
+  .default('auto');
 
 const generateRequestSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('story'),
     category: z.string().trim().min(2).max(80),
     count: z.number().int().min(1).max(3).default(1),
+    provider: providerPreferenceSchema,
   }),
   z.object({
     kind: z.literal('toddler'),
     category: z.enum(['hewan', 'buah', 'kendaraan', 'warna', 'benda']),
     count: z.number().int().min(1).max(5).default(3),
+    provider: providerPreferenceSchema,
+  }),
+  z.object({
+    kind: z.literal('bar-model'),
+    category: barModelCategorySchema,
+    difficulty: barModelDifficultySchema.default('dasar'),
+    count: z.number().int().min(1).max(3).default(1),
+    provider: providerPreferenceSchema,
   }),
 ]);
 
@@ -135,7 +155,8 @@ export async function POST(request: Request) {
       `;
       const existingTitles = existingRows.map((r) => r.title).join(', ');
 
-      const aiResult = await runStructuredGemini({
+      const aiResult = await runStructuredAi({
+        provider: parsed.data.provider,
         systemInstruction:
           'Kamu adalah penulis cerita anak Indonesia yang hangat, edukatif, dan mudah dipahami pembaca pemula. Semua output harus dalam Bahasa Indonesia alami tanpa unsur kekerasan atau ketakutan.',
         input: [
@@ -176,6 +197,90 @@ export async function POST(request: Request) {
       return NextResponse.json({
         kind: 'story',
         inserted,
+        providerUsed: aiResult.providerUsed,
+        modelUsed: aiResult.modelUsed,
+        fellBack: aiResult.fellBack,
+      });
+    }
+
+    if (parsed.data.kind === 'bar-model') {
+      let existingTitles: string[] = [];
+      try {
+        const existingRows = await sql<Array<{ title: string }>>`
+          select title from public.bar_model_problems order by created_at desc limit 40
+        `;
+        existingTitles = existingRows.map((r) => r.title);
+      } catch (err) {
+        if (getPostgresErrorCode(err) !== '42P01') throw err;
+      }
+
+      const aiResult = await generateBarModelProblemsBatch({
+        category: parsed.data.category,
+        difficulty: parsed.data.difficulty,
+        count: parsed.data.count,
+        existingTitles,
+        provider: parsed.data.provider,
+      });
+
+      const inserted = [];
+      for (const item of aiResult.items) {
+        const cleanBars = JSON.parse(JSON.stringify(item.bars));
+        const cleanSteps = JSON.parse(JSON.stringify(item.steps));
+        const [row] = await sql`
+          insert into public.bar_model_problems (
+            title,
+            category,
+            difficulty,
+            illustration,
+            story,
+            unit,
+            bars,
+            difference_label,
+            difference_value,
+            steps,
+            final_answer,
+            parent_tip,
+            is_active
+          )
+          values (
+            ${item.title},
+            ${item.category},
+            ${item.difficulty},
+            ${item.illustration},
+            ${item.story},
+            ${item.unit},
+            ${sql.json(cleanBars)},
+            ${item.differenceLabel ?? null},
+            ${item.differenceValue ?? null},
+            ${sql.json(cleanSteps)},
+            ${item.finalAnswer},
+            ${item.parentTip},
+            true
+          )
+          returning
+            id,
+            title,
+            category,
+            difficulty,
+            illustration,
+            story,
+            unit,
+            bars,
+            difference_label as "differenceLabel",
+            difference_value as "differenceValue",
+            steps,
+            final_answer as "finalAnswer",
+            parent_tip as "parentTip",
+            is_active as "isActive",
+            created_at::text as "createdAt"
+        `;
+        if (row) inserted.push(row);
+      }
+
+      return NextResponse.json({
+        kind: 'bar-model',
+        inserted,
+        providerUsed: aiResult.providerUsed,
         modelUsed: aiResult.modelUsed,
         fellBack: aiResult.fellBack,
       });
@@ -189,7 +294,8 @@ export async function POST(request: Request) {
     `;
     const existingLabels = existingRows.map((r) => r.label).join(', ');
 
-    const aiResult = await runStructuredGemini({
+    const aiResult = await runStructuredAi({
+      provider: parsed.data.provider,
       systemInstruction:
         'Kamu adalah pembuat flashcard kosakata balita (toddler) dalam Bahasa Indonesia yang ceria dan sangat sederhana.',
       input: [
@@ -227,11 +333,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       kind: 'toddler',
       inserted,
+      providerUsed: aiResult.providerUsed,
       modelUsed: aiResult.modelUsed,
       fellBack: aiResult.fellBack,
     });
   } catch (error) {
-    if (error instanceof GeminiApiError) {
+    if (error instanceof DeepSeekApiError || error instanceof GeminiApiError) {
       return jsonError(error.message, error.status, error.code);
     }
     console.error('AI generate error:', error);

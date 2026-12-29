@@ -14,12 +14,14 @@ interface GameResultCardProps {
   result: GameResultSummary;
   onPlayAgain: () => void;
   backHref?: string;
+  backLabel?: string;
 }
 
 export function GameResultCard({
   result,
   onPlayAgain,
   backHref = '/kakak',
+  backLabel = 'Menu Kakak',
 }: GameResultCardProps) {
   useEffect(() => {
     playSfx('win');
@@ -123,7 +125,7 @@ export function GameResultCard({
           className="font-display inline-flex flex-1 items-center justify-center gap-2 rounded-3xl border-2 border-slate-200 border-b-[6px] border-b-slate-300 bg-white px-5 py-3 font-semibold text-[#2d3142] shadow-md transition hover:bg-slate-50 active:translate-y-1"
         >
           <Home className="h-5 w-5" />
-          Menu Kakak
+          {backLabel}
         </Link>
       </div>
     </motion.div>

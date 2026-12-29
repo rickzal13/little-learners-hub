@@ -11,7 +11,7 @@ interface MinimalHeaderProps {
   backHref?: string;
   backLabel?: string;
   showStars?: boolean;
-  tone?: 'sky' | 'peach';
+  tone?: 'sky' | 'peach' | 'lavender';
 }
 
 export function MinimalHeader({
@@ -23,11 +23,14 @@ export function MinimalHeader({
 }: MinimalHeaderProps) {
   const { hydrated, stars, muted, toggleMuted, remainingMs, openParental } =
     useApp();
+  const safeMuted = hydrated ? muted : false;
 
   const accentBg =
     tone === 'peach'
       ? 'bg-orange-100/90 text-orange-900 border-orange-200'
-      : 'bg-sky-100/90 text-sky-900 border-sky-200';
+      : tone === 'lavender'
+        ? 'bg-violet-100/90 text-violet-900 border-violet-200'
+        : 'bg-sky-100/90 text-sky-900 border-sky-200';
 
   return (
     <header className="pt-safe relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pb-2 sm:px-6">
@@ -70,10 +73,10 @@ export function MinimalHeader({
         <button
           type="button"
           onClick={toggleMuted}
-          aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+          aria-label={safeMuted ? 'Nyalakan suara' : 'Matikan suara'}
           className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-slate-200 border-b-4 border-b-slate-300 bg-white text-[#2d3142] shadow-sm transition hover:bg-slate-50 active:translate-y-0.5"
         >
-          {muted ? (
+          {safeMuted ? (
             <VolumeX className="h-5 w-5 text-rose-500" />
           ) : (
             <Volume2 className="h-5 w-5 text-emerald-600" />

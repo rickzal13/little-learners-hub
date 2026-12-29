@@ -10,6 +10,10 @@ const toggleSchema = z.object({
 
 const uuidSchema = z.string().uuid('ID tidak valid.');
 
+function isValidContentType(type: string): type is 'story' | 'toddler' | 'bar-model' {
+  return type === 'story' || type === 'toddler' || type === 'bar-model';
+}
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ type: string; id: string }> }
@@ -25,7 +29,7 @@ export async function PATCH(
   }
 
   const { type, id } = await context.params;
-  if (type !== 'story' && type !== 'toddler') {
+  if (!isValidContentType(type)) {
     return jsonError('Tipe konten tidak valid.', 400, 'INVALID_TYPE');
   }
   if (!uuidSchema.safeParse(id).success) {
@@ -49,12 +53,19 @@ export async function PATCH(
             where id = ${id}
             returning id, is_active as "isActive"
           `
-        : await sql`
-            update public.toddler_cards
-            set is_active = ${parsed.data.isActive}
-            where id = ${id}
-            returning id, is_active as "isActive"
-          `;
+        : type === 'bar-model'
+          ? await sql`
+              update public.bar_model_problems
+              set is_active = ${parsed.data.isActive}
+              where id = ${id}
+              returning id, is_active as "isActive"
+            `
+          : await sql`
+              update public.toddler_cards
+              set is_active = ${parsed.data.isActive}
+              where id = ${id}
+              returning id, is_active as "isActive"
+            `;
 
     if (updated.length === 0) {
       return jsonError('Konten tidak ditemukan.', 404, 'NOT_FOUND');
@@ -82,7 +93,7 @@ export async function DELETE(
   }
 
   const { type, id } = await context.params;
-  if (type !== 'story' && type !== 'toddler') {
+  if (!isValidContentType(type)) {
     return jsonError('Tipe konten tidak valid.', 400, 'INVALID_TYPE');
   }
   if (!uuidSchema.safeParse(id).success) {
@@ -94,7 +105,9 @@ export async function DELETE(
     const deleted =
       type === 'story'
         ? await sql`delete from public.story_cards where id = ${id} returning id`
-        : await sql`delete from public.toddler_cards where id = ${id} returning id`;
+        : type === 'bar-model'
+          ? await sql`delete from public.bar_model_problems where id = ${id} returning id`
+          : await sql`delete from public.toddler_cards where id = ${id} returning id`;
 
     if (deleted.length === 0) {
       return jsonError('Konten tidak ditemukan.', 404, 'NOT_FOUND');

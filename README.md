@@ -41,6 +41,10 @@ Salin `.env.example` menjadi `.env.local`:
 | `SESSION_TTL_DAYS` | Masa berlaku cookie sesi admin `mainfokus_session` (default `30`). |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Site key Cloudflare Turnstile untuk `/admin-login`. |
 | `TURNSTILE_SECRET_KEY` | Secret key Cloudflare Turnstile (server-only). |
+| `DEEPSEEK_API_KEY` | API key DeepSeek untuk generator AI di `/admin` (cukup API key saja). |
+| `DEEPSEEK_MODEL` | Model DeepSeek (default `deepseek-chat`). |
+| `DEEPSEEK_BASE_URL` | Base URL DeepSeek API (default `https://api.deepseek.com`). |
+| `AI_PRIMARY_PROVIDER` | Provider AI utama: `deepseek` atau `gemini` (default otomatis `deepseek` bila key tersedia). |
 | `GEMINI_API_KEY` | API key Google AI Studio untuk generator AI di `/admin`. |
 | `GEMINI_MODEL` | Model Gemini utama (default `gemini-4-carbon`). |
 | `GEMINI_FALLBACK_MODELS` | Daftar model fallback (dipisah koma). |
