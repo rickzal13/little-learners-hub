@@ -62,8 +62,17 @@ export function filterBarModelProblems(
 
 export function createBarModelSession(
   problems: BarModelProblem[],
-  startIndex = 0
+  startIndex = 0,
+  alreadyCompletedIds: string[] = []
 ): BarModelSessionState {
+  const uniqueCompletedIds = Array.from(
+    new Set(
+      alreadyCompletedIds
+        .map((id) => (typeof id === 'string' ? id.trim() : ''))
+        .filter((id) => id.length > 0)
+    )
+  );
+
   if (problems.length === 0) {
     return {
       problems: [],
@@ -73,7 +82,7 @@ export function createBarModelSession(
       attemptsOnStep: 0,
       showHint: false,
       lastFeedback: null,
-      completedProblemIds: [],
+      completedProblemIds: uniqueCompletedIds,
       starsEarnedThisSession: 0,
       phase: 'session-done',
     };
@@ -92,7 +101,7 @@ export function createBarModelSession(
     attemptsOnStep: 0,
     showHint: false,
     lastFeedback: null,
-    completedProblemIds: [],
+    completedProblemIds: uniqueCompletedIds,
     starsEarnedThisSession: 0,
     phase: 'playing',
   };

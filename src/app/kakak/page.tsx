@@ -26,7 +26,7 @@ const KAKAK_GAMES = [
     title: 'Space Math',
     subtitle: 'Tantangan tambah & kurang seru di luar angkasa',
     emoji: '🚀',
-    badge: '+1 Bintang',
+    badge: '+1 ⭐ / ronde',
     levelNote: 'Level 1–10 & 1–20',
     icon: Calculator,
     cardClass:
@@ -38,7 +38,7 @@ const KAKAK_GAMES = [
     title: 'Cari yang Berbeda',
     subtitle: 'Latih fokus matamu mencari gambar yang unik',
     emoji: '🔍',
-    badge: '+1 Bintang',
+    badge: '+1 ⭐ / ronde',
     levelNote: 'Grid 3×3 & 4×4',
     icon: Search,
     cardClass:
@@ -50,7 +50,7 @@ const KAKAK_GAMES = [
     title: 'Kartu Kembar',
     subtitle: 'Cocokkan gambar atau soal berhitung yang pas',
     emoji: '🃏',
-    badge: '+2 Bintang',
+    badge: '+2 ⭐ / ronde',
     levelNote: 'Mode Gambar & Cerdas',
     icon: Grid3x3,
     cardClass:
@@ -62,7 +62,7 @@ const KAKAK_GAMES = [
     title: 'Flashcard Cerita',
     subtitle: 'Baca cerita pendek lalu balik kartu untuk jawab kuis',
     emoji: '📖',
-    badge: '+1 Bintang',
+    badge: '+1 ⭐ / cerita baru',
     levelNote: 'Kartu 3D Interaktif',
     icon: BookOpen,
     cardClass:

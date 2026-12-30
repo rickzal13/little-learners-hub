@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Grid2x2, Grid3x3, Play, Search, Swords, Timer, User } from 'lucide-react';
 import { useApp } from '@/components/AppProvider';
@@ -59,11 +59,40 @@ export function OddOneOutGame() {
   // VS state
   const [kakak, setKakak] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
   const [tamu, setTamu] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
+  const timersRef = useRef<number[]>([]);
+  const vsScoresRef = useRef<{ kakak: number; tamu: number }>({
+    kakak: 0,
+    tamu: 0,
+  });
+  const vsFinishedRef = useRef(false);
+
+  const clearAllTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((item) => item !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const startGame = (
     chosenMode: GameMode = mode,
     size: 3 | 4 = gridSize
   ) => {
+    clearAllTimers();
+    vsScoresRef.current = { kakak: 0, tamu: 0 };
+    vsFinishedRef.current = false;
     setMode(chosenMode);
     setGridSize(size);
     setRounds(buildOddRounds(size, TOTAL_ROUNDS));
@@ -118,12 +147,12 @@ export function OddOneOutGame() {
       playSfx('chime');
       setFeedback('found');
       setFoundCount((prev) => prev + 1);
-      window.setTimeout(advanceSoloRound, 700);
+      scheduleTimer(advanceSoloRound, 700);
     } else {
       playSfx('softWrong');
       setWrongIndex(index);
       setFeedback('nudge');
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         setWrongIndex(null);
         setFeedback((curr) => (curr === 'nudge' ? 'idle' : curr));
       }, 420);
@@ -131,7 +160,7 @@ export function OddOneOutGame() {
   };
 
   const handleVsClick = (player: 'kakak' | 'tamu', cellIndex: number) => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || vsFinishedRef.current) return;
     const state = player === 'kakak' ? kakak : tamu;
     const setter = player === 'kakak' ? setKakak : setTamu;
     const round = rounds[state.index];
@@ -141,25 +170,31 @@ export function OddOneOutGame() {
       playSfx('chime');
       const nextScore = state.score + 1;
       const nextIndex = state.index + 1;
+      vsScoresRef.current[player] = nextScore;
       setter({ ...state, score: nextScore, locked: true, wrongIdx: null });
 
-      window.setTimeout(() => {
+      scheduleTimer(() => {
+        if (vsFinishedRef.current) return;
         if (nextIndex >= TOTAL_ROUNDS) {
-          const finalKakak = player === 'kakak' ? nextScore : kakak.score;
-          const finalTamu = player === 'tamu' ? nextScore : tamu.score;
+          vsFinishedRef.current = true;
+          clearAllTimers();
+          const finalKakak = vsScoresRef.current.kakak;
+          const finalTamu = vsScoresRef.current.tamu;
           if (finalKakak >= finalTamu) {
             addStars(1);
           }
-          setKakak((prev) =>
-            player === 'kakak'
-              ? { ...prev, index: nextIndex, score: nextScore, locked: false }
-              : prev
-          );
-          setTamu((prev) =>
-            player === 'tamu'
-              ? { ...prev, index: nextIndex, score: nextScore, locked: false }
-              : prev
-          );
+          setKakak((prev) => ({
+            ...prev,
+            index: player === 'kakak' ? nextIndex : prev.index,
+            score: finalKakak,
+            locked: false,
+          }));
+          setTamu((prev) => ({
+            ...prev,
+            index: player === 'tamu' ? nextIndex : prev.index,
+            score: finalTamu,
+            locked: false,
+          }));
           setPhase('done');
         } else {
           setter((prev) => ({ ...prev, index: nextIndex, locked: false }));
@@ -168,7 +203,8 @@ export function OddOneOutGame() {
     } else {
       playSfx('softWrong');
       setter((prev) => ({ ...prev, wrongIdx: cellIndex, locked: true }));
-      window.setTimeout(() => {
+      scheduleTimer(() => {
+        if (vsFinishedRef.current) return;
         setter((prev) => ({ ...prev, wrongIdx: null, locked: false }));
       }, 350);
     }

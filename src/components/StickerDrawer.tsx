@@ -1,8 +1,11 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Lock, Sparkles, Star, X } from 'lucide-react';
+import { Info, Lock, RotateCcw, Sparkles, Star, X } from 'lucide-react';
 import { STICKER_COLLECTION, getStickerProgress } from '@/lib/stickers';
+import { playSfx } from '@/utils/sound';
+import { useApp } from './AppProvider';
 
 interface StickerDrawerProps {
   open: boolean;
@@ -15,9 +18,25 @@ export function StickerDrawer({
   onClose,
   totalStars,
 }: StickerDrawerProps) {
+  const { hydrated, completedStoryIds, completedBarModelIds, openParental } =
+    useApp();
   const progress = getStickerProgress(totalStars);
+  const safeCompletedStories = hydrated ? completedStoryIds.length : 0;
+  const safeCompletedBarModels = hydrated ? completedBarModelIds.length : 0;
+  const hasResettableProgress =
+    totalStars > 0 || safeCompletedStories > 0 || safeCompletedBarModels > 0;
 
-  return (
+  const handleOpenResetGate = () => {
+    playSfx('pop');
+    onClose();
+    openParental('reset');
+  };
+
+  if (!hydrated || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <motion.div
@@ -106,9 +125,38 @@ export function StickerDrawer({
                 );
               })}
             </div>
+
+            <div className="mt-5 flex items-start gap-2.5 rounded-2xl border-2 border-sky-100 bg-sky-50/85 p-3.5 text-xs font-bold text-sky-950 sm:text-sm">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+              <p>
+                Info Bintang: Cerita (+1 ⭐) &amp; Bar Model (+2 ⭐) memberi
+                bintang 1× untuk tiap soal baru agar tidak ganda saat diulang.
+                Game latihan acak memberi bintang setiap ronde selesai.
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t-2 border-dashed border-slate-200 pt-4 sm:flex-row">
+              <span className="rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-extrabold text-slate-600">
+                {safeCompletedStories > 0 || safeCompletedBarModels > 0
+                  ? `${safeCompletedStories} cerita · ${safeCompletedBarModels} Bar Model selesai`
+                  : 'Belum ada progres soal selesai'}
+              </span>
+
+              <button
+                type="button"
+                disabled={!hasResettableProgress}
+                onClick={handleOpenResetGate}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-2.5 font-display text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset Bintang &amp; Progres (Orang Tua)
+                <Lock className="h-3.5 w-3.5 opacity-80" />
+              </button>
+            </div>
           </motion.div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

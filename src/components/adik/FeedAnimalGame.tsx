@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, RefreshCw, Sparkles } from 'lucide-react';
 import {
@@ -20,11 +20,33 @@ export function FeedAnimalGame() {
     'idle'
   );
   const [reactionText, setReactionText] = useState<string | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const clearAllTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((item) => item !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const animal = FEED_ANIMALS[animalIndex % FEED_ANIMALS.length];
   const foods = getFoodItemsForAnimal(animal);
 
   const switchAnimal = (nextIdx?: number) => {
+    clearAllTimers();
     playSfx('boing');
     setAnimalIndex((prev) =>
       nextIdx !== undefined ? nextIdx : (prev + 1) % FEED_ANIMALS.length
@@ -43,7 +65,7 @@ export function FeedAnimalGame() {
     playSfx('pop');
 
     // Food reaches animal mouth
-    window.setTimeout(() => {
+    scheduleTimer(() => {
       setFlyingFood(null);
       playSfx('munch');
 
@@ -58,7 +80,7 @@ export function FeedAnimalGame() {
           animal.fullPhrase,
           `/audio/feed/${animal.id}-full.mp3`
         );
-        window.setTimeout(() => {
+        scheduleTimer(() => {
           switchAnimal();
         }, 2100);
       } else if (isFavorite) {
@@ -69,7 +91,7 @@ export function FeedAnimalGame() {
           animal.favoritePhrase,
           `/audio/feed/${animal.id}-favorite.mp3`
         );
-        window.setTimeout(() => {
+        scheduleTimer(() => {
           setMood((curr) => (curr === 'favorite' ? 'idle' : curr));
         }, 1250);
       } else {
@@ -79,7 +101,7 @@ export function FeedAnimalGame() {
           animal.happyPhrase,
           `/audio/feed/${animal.id}-happy.mp3`
         );
-        window.setTimeout(() => {
+        scheduleTimer(() => {
           setMood((curr) => (curr === 'happy' ? 'idle' : curr));
         }, 1050);
       }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -78,7 +78,8 @@ const CHOICE_STYLES = [
 ];
 
 export function BarModelTrainer() {
-  const { hydrated, stars, addStars } = useApp();
+  const { hydrated, stars, completedBarModelIds, claimBarModelCompletion } =
+    useApp();
   const [allProblems, setAllProblems] = useState<BarModelProblem[]>(
     STATIC_BAR_MODEL_PROBLEMS
   );
@@ -94,7 +95,8 @@ export function BarModelTrainer() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [manualHintOpen, setManualHintOpen] = useState(false);
-  const awardedIdsRef = useRef<Set<string>>(new Set());
+  const [lastProblemStarsAwarded, setLastProblemStarsAwarded] =
+    useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -120,14 +122,40 @@ export function BarModelTrainer() {
   );
 
   const safeStars = hydrated ? stars : 0;
+  const safeCompletedIds = useMemo(
+    () => (hydrated ? completedBarModelIds : []),
+    [hydrated, completedBarModelIds]
+  );
+  const completedSet = useMemo(
+    () => new Set(safeCompletedIds),
+    [safeCompletedIds]
+  );
+  const completedInFiltered = useMemo(
+    () => filteredProblems.filter((p) => completedSet.has(p.id)).length,
+    [filteredProblems, completedSet]
+  );
   const stickerProgress = getStickerProgress(safeStars);
 
-  const startSession = (problemsToRun: BarModelProblem[] = filteredProblems) => {
+  const startSession = (
+    problemsToRun: BarModelProblem[] = filteredProblems,
+    startIndex?: number
+  ) => {
     if (problemsToRun.length === 0) return;
-    awardedIdsRef.current.clear();
+    const firstUnanswered = problemsToRun.findIndex(
+      (p) => !completedSet.has(p.id)
+    );
+    const resolvedStartIndex =
+      startIndex !== undefined
+        ? startIndex
+        : firstUnanswered >= 0
+          ? firstUnanswered
+          : 0;
     setNumericAnswer('');
     setManualHintOpen(false);
-    setSession(createBarModelSession(problemsToRun, 0));
+    setLastProblemStarsAwarded(0);
+    setSession(
+      createBarModelSession(problemsToRun, resolvedStartIndex, safeCompletedIds)
+    );
     setMode('session');
   };
 
@@ -135,12 +163,19 @@ export function BarModelTrainer() {
     session.problems[session.currentProblemIndex] ?? null;
   const currentStep =
     currentProblem?.steps[session.currentStepIndex] ?? null;
+  const isCurrentProblemCompleted = currentProblem
+    ? completedSet.has(currentProblem.id)
+    : false;
 
   const handleSubmitChoiceOrInput = (submitted: string) => {
     if (!currentProblem || !currentStep || session.phase !== 'playing') return;
     if (!submitted.trim()) return;
 
-    const result = submitStepAnswer(session, submitted);
+    const syncedSession: BarModelSessionState = {
+      ...session,
+      completedProblemIds: completedBarModelIds,
+    };
+    const result = submitStepAnswer(syncedSession, submitted);
     setSession(result.nextState);
 
     if (!result.isCorrect) {
@@ -152,13 +187,16 @@ export function BarModelTrainer() {
     setNumericAnswer('');
     setManualHintOpen(false);
 
-    if (
-      result.problemCompleted &&
-      result.starsAwarded > 0 &&
-      !awardedIdsRef.current.has(currentProblem.id)
-    ) {
-      awardedIdsRef.current.add(currentProblem.id);
-      addStars(result.starsAwarded);
+    if (result.problemCompleted) {
+      if (result.starsAwarded > 0) {
+        const awarded = claimBarModelCompletion(
+          currentProblem.id,
+          result.starsAwarded
+        );
+        setLastProblemStarsAwarded(awarded ? result.starsAwarded : 0);
+      } else {
+        setLastProblemStarsAwarded(0);
+      }
     }
   };
 
@@ -166,6 +204,7 @@ export function BarModelTrainer() {
     playSfx('pop');
     setNumericAnswer('');
     setManualHintOpen(false);
+    setLastProblemStarsAwarded(0);
     setSession((prev) => goToNextProblem(prev));
   };
 
@@ -173,11 +212,15 @@ export function BarModelTrainer() {
     playSfx('pop');
     setNumericAnswer('');
     setManualHintOpen(false);
+    setLastProblemStarsAwarded(0);
     setSession((prev) => goToProblemAtIndex(prev, targetIndex));
   };
 
   // Session Done -> Reuse GameResultCard
   if (mode === 'session' && session.phase === 'session-done') {
+    const solvedInCurrentSet = session.problems.filter((p) =>
+      completedSet.has(p.id)
+    ).length;
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-6">
         <GameResultCard
@@ -185,7 +228,10 @@ export function BarModelTrainer() {
             gameTitle: 'Singapore Math · Bar Model',
             mode: 'solo',
             starsEarned: session.starsEarnedThisSession,
-            scoreLabel: `Berhasil menuntaskan ${session.completedProblemIds.length} soal Bar Model!`,
+            scoreLabel:
+              session.starsEarnedThisSession > 0
+                ? `${solvedInCurrentSet} dari ${session.problems.length} soal di paket ini sudah tuntas!`
+                : `Latihan ulang selesai! (${solvedInCurrentSet}/${session.problems.length} soal sudah tuntas — bintang diklaim 1× per soal).`,
           }}
           onPlayAgain={() => startSession(filteredProblems)}
           backHref="/"
@@ -266,7 +312,7 @@ export function BarModelTrainer() {
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-0.5 font-display text-xs font-bold text-violet-800">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                +{BAR_MODEL_STARS_PER_PROBLEM} Bintang setiap soal selesai
+                +{BAR_MODEL_STARS_PER_PROBLEM} ⭐ / soal baru (1× klaim)
               </div>
               <h1 className="font-display text-2xl font-bold text-violet-950 sm:text-3xl">
                 Latihan Singapore Math · Bar Model
@@ -339,14 +385,22 @@ export function BarModelTrainer() {
           {/* Summary & Start */}
           <div className="flex flex-col items-center justify-between gap-4 rounded-3xl bg-white/85 p-4 sm:flex-row">
             <div className="text-center sm:text-left">
-              <p className="font-display text-base font-bold text-[#2d3142]">
-                {filteredProblems.length > 0
-                  ? `${filteredProblems.length} soal siap dikerjakan`
-                  : 'Belum ada soal untuk kombinasi filter ini'}
-              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <p className="font-display text-base font-bold text-[#2d3142]">
+                  {filteredProblems.length > 0
+                    ? `${filteredProblems.length} soal siap dikerjakan`
+                    : 'Belum ada soal untuk kombinasi filter ini'}
+                </p>
+                {filteredProblems.length > 0 && completedInFiltered > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-display text-xs font-bold text-emerald-900">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    {completedInFiltered}/{filteredProblems.length} selesai
+                  </span>
+                ) : null}
+              </div>
               <p className="text-xs font-semibold text-[#5c637a]">
                 {filteredProblems.length > 0
-                  ? 'Anak bisa menjawab lewat pilihan atau mengetik angka.'
+                  ? `${completedInFiltered} dari ${filteredProblems.length} soal sudah selesai · klik soal di bawah untuk mulai langsung.`
                   : 'Coba pilih "Semua Level" atau "Semua Pola" ya.'}
               </p>
             </div>
@@ -362,6 +416,62 @@ export function BarModelTrainer() {
               Mulai Latihan
             </TactileButton>
           </div>
+
+          {/* Clickable problem checklist */}
+          {filteredProblems.length > 0 ? (
+            <div className="space-y-2">
+              <p className="font-display text-sm font-bold text-[#2d3142]">
+                Daftar Soal:
+              </p>
+              <div className="grid max-h-[260px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {filteredProblems.map((problem, idx) => {
+                  const isDone = completedSet.has(problem.id);
+                  return (
+                    <button
+                      key={problem.id}
+                      type="button"
+                      onClick={() => {
+                        playSfx('pop');
+                        startSession(filteredProblems, idx);
+                      }}
+                      className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-2xl border-2 px-3.5 py-2.5 text-left transition ${
+                        isDone
+                          ? 'border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80'
+                          : 'border-white bg-white/95 hover:border-violet-200 hover:bg-violet-50/60'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="font-display text-xs font-bold text-slate-400">
+                          {idx + 1}.
+                        </span>
+                        <span className="text-xl">{problem.illustration}</span>
+                        <span className="truncate font-display text-sm font-bold text-[#2d3142]">
+                          {problem.title}
+                        </span>
+                      </div>
+
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          isDone
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {isDone ? (
+                          <>
+                            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                            Selesai
+                          </>
+                        ) : (
+                          `Belum · +${BAR_MODEL_STARS_PER_PROBLEM} ⭐`
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex justify-center">
@@ -463,6 +573,37 @@ export function BarModelTrainer() {
         </div>
       </div>
 
+      {/* Clickable Problem Status Strip */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {session.problems.map((problem, idx) => {
+          const isDone = completedSet.has(problem.id);
+          const isActive = idx === session.currentProblemIndex;
+          return (
+            <button
+              key={problem.id}
+              type="button"
+              onClick={() => handleJumpProblem(idx)}
+              aria-label={`Soal ${idx + 1} (${isDone ? 'Sudah selesai' : 'Belum dijawab'})`}
+              title={`${problem.title} — ${isDone ? 'Sudah selesai' : 'Belum dijawab'}`}
+              className={`inline-flex h-8 min-w-[2.25rem] cursor-pointer items-center justify-center gap-1 rounded-full border-2 px-2.5 font-display text-xs font-bold transition ${
+                isDone
+                  ? 'border-emerald-300 bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                  : 'border-white bg-white/95 text-violet-900 hover:bg-violet-50'
+              } ${isActive ? 'ring-2 ring-violet-400 ring-offset-1' : ''}`}
+            >
+              {isDone ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>{idx + 1}</span>
+                </>
+              ) : (
+                <span>{idx + 1}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Story Card */}
       <motion.div
         key={currentProblem.id}
@@ -491,10 +632,17 @@ export function BarModelTrainer() {
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1 rounded-full border-2 border-amber-200 bg-amber-50 px-3 py-1 font-display text-xs font-bold text-amber-900">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />+
-            {BAR_MODEL_STARS_PER_PROBLEM} Bintang
-          </span>
+          {isCurrentProblemCompleted ? (
+            <span className="inline-flex items-center gap-1 rounded-full border-2 border-emerald-300 bg-emerald-100 px-3 py-1 font-display text-xs font-bold text-emerald-900">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              Sudah Selesai · ⭐ Diklaim
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border-2 border-amber-200 bg-amber-50 px-3 py-1 font-display text-xs font-bold text-amber-900">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              Belum Dijawab · +{BAR_MODEL_STARS_PER_PROBLEM} Bintang
+            </span>
+          )}
         </div>
 
         <p className="rounded-2xl border-2 border-slate-100 bg-white p-4 text-base leading-relaxed font-bold text-[#2d3142] sm:text-lg">
@@ -564,10 +712,18 @@ export function BarModelTrainer() {
         {session.phase === 'problem-done' ? (
           <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 via-white to-amber-50 p-5 sm:flex-row">
             <div className="space-y-1 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-500" />+
-                {BAR_MODEL_STARS_PER_PROBLEM} Bintang Emas Didapat!
-              </div>
+              {lastProblemStarsAwarded > 0 ? (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-500" />+
+                  {lastProblemStarsAwarded} Bintang Emas Didapat!
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-display text-xs font-bold text-emerald-900">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  Latihan Ulang Selesai · Bintang soal ini sudah diklaim
+                  sebelumnya
+                </div>
+              )}
               <h2 className="font-display text-xl font-bold text-emerald-950">
                 Mantap! Jawabannya {currentProblem.finalAnswer}{' '}
                 {currentProblem.unit} 🎉

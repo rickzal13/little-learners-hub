@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STATIC_BAR_MODEL_PROBLEMS } from '../data/barModelProblems';
-import { createBarModelSession } from './barModel';
+import {
+  createBarModelSession,
+  submitStepAnswer,
+} from './barModel';
 import { validateBarModelProblemIntegrity } from './barModelSchema';
 import type { BarModelProblem } from './types';
 
@@ -373,5 +376,78 @@ describe('Bar Model Regression Tests (Gate 2 Fixes)', () => {
     expect(adminItems).toHaveLength(1);
     expect(Array.isArray(adminItems[0].steps)).toBe(true);
     expect(Array.isArray(adminItems[0].bars)).toBe(true);
+  });
+
+  it('does not double-award stars for already-completed bar model problem IDs', () => {
+    const firstProblem = STATIC_BAR_MODEL_PROBLEMS[0];
+    const secondProblem = STATIC_BAR_MODEL_PROBLEMS[1];
+    let state = createBarModelSession(
+      [firstProblem, secondProblem],
+      0,
+      [firstProblem.id]
+    );
+
+    let lastResult = submitStepAnswer(state, firstProblem.steps[0].correctChoice);
+    for (let i = 1; i < firstProblem.steps.length; i += 1) {
+      state = lastResult.nextState;
+      lastResult = submitStepAnswer(state, firstProblem.steps[i].correctChoice);
+    }
+
+    expect(lastResult.problemCompleted).toBe(true);
+    expect(lastResult.starsAwarded).toBe(0);
+
+    // Solve second (unanswered) problem -> should award 2 stars
+    state = {
+      ...lastResult.nextState,
+      currentProblemIndex: 1,
+      currentStepIndex: 0,
+      placedSlotIds: [],
+      phase: 'playing',
+    };
+    let secondResult = submitStepAnswer(
+      state,
+      secondProblem.steps[0].correctChoice
+    );
+    for (let i = 1; i < secondProblem.steps.length; i += 1) {
+      state = secondResult.nextState;
+      secondResult = submitStepAnswer(
+        state,
+        secondProblem.steps[i].correctChoice
+      );
+    }
+
+    expect(secondResult.problemCompleted).toBe(true);
+    expect(secondResult.starsAwarded).toBe(2);
+  });
+
+  it('mapStoryRow parses native array and stringified JSON questions safely', async () => {
+    const { mapStoryRow } = await import('./server/contentRepo');
+    const baseRow = {
+      id: 'story-test-1',
+      age_group: '6-8',
+      focus: 'Pemahaman Alur',
+      title: 'Tes Cerita',
+      illustration: '📚',
+      story: 'Cerita pendek untuk pengujian.',
+      is_active: true,
+      created_at: new Date(),
+    };
+    const validQuestions = [
+      { id: 1, question: 'Siapa tokohnya?', answer: 'Budi.' },
+    ];
+
+    const fromArray = mapStoryRow({ ...baseRow, questions: validQuestions });
+    expect(fromArray).not.toBeNull();
+    expect(fromArray?.questions).toEqual(validQuestions);
+
+    const fromJsonString = mapStoryRow({
+      ...baseRow,
+      questions: JSON.stringify(validQuestions),
+    });
+    expect(fromJsonString).not.toBeNull();
+    expect(fromJsonString?.questions).toEqual(validQuestions);
+
+    expect(mapStoryRow({ ...baseRow, questions: '{bad-json' })).toBeNull();
+    expect(mapStoryRow({ ...baseRow, questions: [] })).toBeNull();
   });
 });

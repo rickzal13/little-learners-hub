@@ -6,15 +6,20 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
   createRestTimerState,
+  readCompletedBarModels,
+  readCompletedStories,
   readMuted,
   readRestTimer,
   readStars,
+  writeCompletedBarModels,
+  writeCompletedStories,
   writeMuted,
   writeRestTimer,
   writeStars,
@@ -26,11 +31,17 @@ const emptySubscribe = () => () => {};
 const getClientHydrated = () => true;
 const getServerHydrated = () => false;
 
+type ParentalTarget = 'menu' | 'sleepy' | 'reset';
+
 interface AppContextValue {
   hydrated: boolean;
   stars: number;
   addStars: (amount: number) => void;
   resetStars: () => void;
+  completedStoryIds: string[];
+  completedBarModelIds: string[];
+  claimStoryCompletion: (storyId: string, starAmount?: number) => boolean;
+  claimBarModelCompletion: (problemId: string, starAmount?: number) => boolean;
   muted: boolean;
   toggleMuted: () => void;
   timerState: RestTimerState;
@@ -38,8 +49,8 @@ interface AppContextValue {
   isSleepy: boolean;
   setRestTimer: (duration: RestTimerOption) => void;
   isParentalOpen: boolean;
-  parentalTarget: 'menu' | 'sleepy';
-  openParental: (target?: 'menu' | 'sleepy') => void;
+  parentalTarget: ParentalTarget;
+  openParental: (target?: ParentalTarget) => void;
   closeParental: () => void;
 }
 
@@ -52,15 +63,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getServerHydrated
   );
   const [stars, setStars] = useState<number>(() => readStars());
+  const [completedStoryIds, setCompletedStoryIds] = useState<string[]>(() =>
+    readCompletedStories()
+  );
+  const [completedBarModelIds, setCompletedBarModelIds] = useState<string[]>(
+    () => readCompletedBarModels()
+  );
+  const completedStoryIdsRef = useRef<string[]>(completedStoryIds);
+  const completedBarModelIdsRef = useRef<string[]>(completedBarModelIds);
   const [muted, setMuted] = useState<boolean>(() => readMuted());
   const [timerState, setTimerState] = useState<RestTimerState>(() =>
     readRestTimer()
   );
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [isParentalOpen, setIsParentalOpen] = useState(false);
-  const [parentalTarget, setParentalTarget] = useState<'menu' | 'sleepy'>(
-    'menu'
-  );
+  const [parentalTarget, setParentalTarget] = useState<ParentalTarget>('menu');
 
   // Sync Web Audio mute state whenever muted changes.
   useEffect(() => {
@@ -87,8 +104,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStars((prev) => writeStars(prev + Math.floor(amount)));
   }, []);
 
+  const claimStoryCompletion = useCallback(
+    (storyId: string, starAmount = 1): boolean => {
+      const normalized = storyId.trim();
+      if (!normalized || completedStoryIdsRef.current.includes(normalized)) {
+        return false;
+      }
+      const next = writeCompletedStories([
+        ...completedStoryIdsRef.current,
+        normalized,
+      ]);
+      completedStoryIdsRef.current = next;
+      setCompletedStoryIds(next);
+      addStars(starAmount);
+      return true;
+    },
+    [addStars]
+  );
+
+  const claimBarModelCompletion = useCallback(
+    (problemId: string, starAmount = 2): boolean => {
+      const normalized = problemId.trim();
+      if (
+        !normalized ||
+        completedBarModelIdsRef.current.includes(normalized)
+      ) {
+        return false;
+      }
+      const next = writeCompletedBarModels([
+        ...completedBarModelIdsRef.current,
+        normalized,
+      ]);
+      completedBarModelIdsRef.current = next;
+      setCompletedBarModelIds(next);
+      addStars(starAmount);
+      return true;
+    },
+    [addStars]
+  );
+
   const resetStars = useCallback(() => {
     setStars(writeStars(0));
+    completedStoryIdsRef.current = writeCompletedStories([]);
+    setCompletedStoryIds([]);
+    completedBarModelIdsRef.current = writeCompletedBarModels([]);
+    setCompletedBarModelIds([]);
   }, []);
 
   const toggleMuted = useCallback(() => {
@@ -110,7 +170,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     writeRestTimer(next);
   }, []);
 
-  const openParental = useCallback((target: 'menu' | 'sleepy' = 'menu') => {
+  const openParental = useCallback((target: ParentalTarget = 'menu') => {
     setParentalTarget(target);
     setIsParentalOpen(true);
   }, []);
@@ -134,6 +194,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stars,
       addStars,
       resetStars,
+      completedStoryIds,
+      completedBarModelIds,
+      claimStoryCompletion,
+      claimBarModelCompletion,
       muted,
       toggleMuted,
       timerState,
@@ -150,6 +214,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stars,
       addStars,
       resetStars,
+      completedStoryIds,
+      completedBarModelIds,
+      claimStoryCompletion,
+      claimBarModelCompletion,
       muted,
       toggleMuted,
       timerState,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calculator, Play, Rocket, Sparkles, Swords, User } from 'lucide-react';
 import { useApp } from '@/components/AppProvider';
@@ -52,11 +52,40 @@ export function SpaceMathGame() {
   // VS state (Kakak vs Tamu, same question set, independent side race)
   const [kakak, setKakak] = useState<PlayerState>(INITIAL_PLAYER);
   const [tamu, setTamu] = useState<PlayerState>(INITIAL_PLAYER);
+  const timersRef = useRef<number[]>([]);
+  const vsScoresRef = useRef<{ kakak: number; tamu: number }>({
+    kakak: 0,
+    tamu: 0,
+  });
+  const vsFinishedRef = useRef(false);
+
+  const clearAllTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((item) => item !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const startGame = (
     chosenMode: GameMode = mode,
     level: 10 | 20 = maxNumber
   ) => {
+    clearAllTimers();
+    vsScoresRef.current = { kakak: 0, tamu: 0 };
+    vsFinishedRef.current = false;
     setMode(chosenMode);
     setMaxNumber(level);
     setQuestions(generateMathRound(level, TOTAL_QUESTIONS));
@@ -79,7 +108,7 @@ export function SpaceMathGame() {
       setWrongOption(null);
       setCorrectCount((prev) => prev + 1);
 
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         if (currentIndex + 1 >= questions.length) {
           addStars(1);
           setPhase('done');
@@ -92,12 +121,12 @@ export function SpaceMathGame() {
       playSfx('softWrong');
       setWrongOption(value);
       setShakeKey((k) => k + 1);
-      window.setTimeout(() => setWrongOption(null), 480);
+      scheduleTimer(() => setWrongOption(null), 480);
     }
   };
 
   const handleVsAnswer = (player: 'kakak' | 'tamu', value: number) => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || vsFinishedRef.current) return;
     const state = player === 'kakak' ? kakak : tamu;
     const setter = player === 'kakak' ? setKakak : setTamu;
     const q = questions[state.index];
@@ -107,6 +136,7 @@ export function SpaceMathGame() {
       playSfx('chime');
       const nextScore = state.score + 1;
       const nextIndex = state.index + 1;
+      vsScoresRef.current[player] = nextScore;
       setter({
         ...state,
         score: nextScore,
@@ -115,19 +145,30 @@ export function SpaceMathGame() {
         locked: true,
       });
 
-      window.setTimeout(() => {
+      scheduleTimer(() => {
+        if (vsFinishedRef.current) return;
         if (nextIndex >= questions.length) {
-          const finalKakak = player === 'kakak' ? nextScore : kakak.score;
-          const finalTamu = player === 'tamu' ? nextScore : tamu.score;
+          vsFinishedRef.current = true;
+          clearAllTimers();
+          const finalKakak = vsScoresRef.current.kakak;
+          const finalTamu = vsScoresRef.current.tamu;
           if (finalKakak >= finalTamu) {
             addStars(1);
           }
-          setKakak((prev) =>
-            player === 'kakak' ? { ...prev, index: nextIndex, score: nextScore, locked: false, burstOpt: null } : prev
-          );
-          setTamu((prev) =>
-            player === 'tamu' ? { ...prev, index: nextIndex, score: nextScore, locked: false, burstOpt: null } : prev
-          );
+          setKakak((prev) => ({
+            ...prev,
+            index: player === 'kakak' ? nextIndex : prev.index,
+            score: finalKakak,
+            locked: false,
+            burstOpt: null,
+          }));
+          setTamu((prev) => ({
+            ...prev,
+            index: player === 'tamu' ? nextIndex : prev.index,
+            score: finalTamu,
+            locked: false,
+            burstOpt: null,
+          }));
           setPhase('done');
         } else {
           setter((prev) => ({
@@ -141,7 +182,8 @@ export function SpaceMathGame() {
     } else {
       playSfx('softWrong');
       setter((prev) => ({ ...prev, wrongOpt: value, locked: true }));
-      window.setTimeout(() => {
+      scheduleTimer(() => {
+        if (vsFinishedRef.current) return;
         setter((prev) => ({ ...prev, wrongOpt: null, locked: false }));
       }, 420);
     }

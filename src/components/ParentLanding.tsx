@@ -47,6 +47,8 @@ export function ParentLanding() {
   const {
     hydrated,
     stars,
+    completedStoryIds,
+    completedBarModelIds,
     muted,
     toggleMuted,
     timerState,
@@ -54,6 +56,11 @@ export function ParentLanding() {
     openParental,
   } = useApp();
   const safeMuted = hydrated ? muted : false;
+  const hasResettableProgress =
+    hydrated &&
+    (stars > 0 ||
+      completedStoryIds.length > 0 ||
+      completedBarModelIds.length > 0);
 
   const handleChooseMode = (mode: ProfileMode) => {
     playSfx('pop');
@@ -89,6 +96,22 @@ export function ParentLanding() {
         </div>
 
         <div className="flex items-center gap-2">
+          {hasResettableProgress ? (
+            <button
+              type="button"
+              onClick={() => openParental('reset')}
+              aria-label={`Reset ${stars} bintang dan progres`}
+              title="Reset Bintang & Progres (Orang Tua)"
+              className="font-display inline-flex h-12 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-amber-300 border-b-4 border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-3 text-sm font-bold text-amber-950 shadow-sm transition hover:brightness-105 active:translate-y-0.5 sm:px-3.5"
+            >
+              <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+              <span>{stars}</span>
+              <span className="hidden text-xs font-extrabold text-amber-800 sm:inline">
+                · Reset
+              </span>
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={toggleMuted}
@@ -112,10 +135,11 @@ export function ParentLanding() {
             type="button"
             onClick={() => openParental('menu')}
             aria-label="Menu Orang Tua"
-            title="Menu Orang Tua (Timer & Reset Stiker)"
-            className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-amber-200 border-b-4 border-b-amber-300 bg-amber-50/95 text-amber-800 shadow-sm transition hover:bg-amber-100 active:translate-y-0.5"
+            title="Menu Orang Tua (Timer & Reset Bintang)"
+            className="font-display inline-flex h-12 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 border-amber-200 border-b-4 border-b-amber-300 bg-amber-50/95 px-3.5 text-sm font-bold text-amber-800 shadow-sm transition hover:bg-amber-100 active:translate-y-0.5 sm:px-4"
           >
             <Lock className="h-5 w-5" />
+            <span className="hidden sm:inline">Orang Tua</span>
           </button>
         </div>
       </header>
@@ -303,7 +327,7 @@ export function ParentLanding() {
 
             <span className="absolute top-6 right-6 inline-flex items-center gap-1 rounded-full border-2 border-amber-300 bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900 shadow-sm">
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-              +2 Bintang
+              +2 ⭐ / soal baru
             </span>
 
             <motion.div

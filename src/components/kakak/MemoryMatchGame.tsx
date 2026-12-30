@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Brain,
@@ -37,12 +37,34 @@ export function MemoryMatchGame() {
   const [turn, setTurn] = useState<'kakak' | 'tamu'>('kakak');
   const [kakakScore, setKakakScore] = useState(0);
   const [tamuScore, setTamuScore] = useState(0);
+  const timersRef = useRef<number[]>([]);
+
+  const clearAllTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((item) => item !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const startGame = (
     chosenGameMode: GameMode = gameMode,
     chosenMode: MemoryMode = mode,
     chosenCount: 6 | 8 | 12 = totalCards
   ) => {
+    clearAllTimers();
     setGameMode(chosenGameMode);
     setMode(chosenMode);
     setTotalCards(chosenCount);
@@ -83,7 +105,7 @@ export function MemoryMatchGame() {
       const nextTamuScore =
         gameMode === 'vs' && turn === 'tamu' ? tamuScore + 1 : tamuScore;
 
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         playSfx('chime');
         setMatchedPairIds(nextMatched);
         setFlippedIds([]);
@@ -105,7 +127,7 @@ export function MemoryMatchGame() {
         // In VS mode, matching a pair keeps the current player's turn!
       }, 450);
     } else {
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         playSfx('softWrong');
         setFlippedIds([]);
         setLocked(false);

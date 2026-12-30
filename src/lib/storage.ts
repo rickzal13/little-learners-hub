@@ -4,6 +4,8 @@ export const STORAGE_KEYS = {
   stars: 'mainfokus_kakak_stars',
   muted: 'mainfokus_sound_muted',
   restTimer: 'mainfokus_rest_timer',
+  completedStories: 'mainfokus_completed_stories',
+  completedBarModels: 'mainfokus_completed_bar_models',
 } as const;
 
 function hasStorage(): boolean {
@@ -102,4 +104,56 @@ export function formatRemainingTime(remainingMs: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function normalizeIdList(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const seen = new Set<string>();
+  for (const raw of ids) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (trimmed.length > 0) {
+      seen.add(trimmed);
+    }
+  }
+  return Array.from(seen);
+}
+
+export function readStringIdList(key: string): string[] {
+  if (!hasStorage()) return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return normalizeIdList(parsed);
+  } catch {
+    return [];
+  }
+}
+
+export function writeStringIdList(key: string, ids: string[]): string[] {
+  const normalized = normalizeIdList(ids);
+  if (!hasStorage()) return normalized;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(normalized));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return normalized;
+}
+
+export function readCompletedStories(): string[] {
+  return readStringIdList(STORAGE_KEYS.completedStories);
+}
+
+export function writeCompletedStories(ids: string[]): string[] {
+  return writeStringIdList(STORAGE_KEYS.completedStories, ids);
+}
+
+export function readCompletedBarModels(): string[] {
+  return readStringIdList(STORAGE_KEYS.completedBarModels);
+}
+
+export function writeCompletedBarModels(ids: string[]): string[] {
+  return writeStringIdList(STORAGE_KEYS.completedBarModels, ids);
 }

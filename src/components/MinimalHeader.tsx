@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Clock, Lock, Star, Volume2, VolumeX } from 'lucide-react';
 import { formatRemainingTime } from '@/lib/storage';
 import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
+import { StickerDrawer } from './StickerDrawer';
 
 interface MinimalHeaderProps {
   title?: string;
@@ -23,7 +25,9 @@ export function MinimalHeader({
 }: MinimalHeaderProps) {
   const { hydrated, stars, muted, toggleMuted, remainingMs, openParental } =
     useApp();
+  const [stickerOpen, setStickerOpen] = useState(false);
   const safeMuted = hydrated ? muted : false;
+  const safeStars = hydrated ? stars : 0;
 
   const accentBg =
     tone === 'peach'
@@ -33,7 +37,8 @@ export function MinimalHeader({
         : 'bg-sky-100/90 text-sky-900 border-sky-200';
 
   return (
-    <header className="pt-safe relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pb-2 sm:px-6">
+    <>
+      <header className="pt-safe relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pb-2 sm:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
         {backHref ? (
           <Link
@@ -64,10 +69,19 @@ export function MinimalHeader({
         ) : null}
 
         {showStars ? (
-          <div className="font-display inline-flex h-12 items-center gap-1.5 rounded-2xl border-2 border-amber-300 border-b-4 border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-3.5 text-base font-bold text-amber-950 shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('chime');
+              setStickerOpen(true);
+            }}
+            aria-label="Lihat koleksi stiker dan reset bintang"
+            title="Lihat Koleksi Stiker & Bintang"
+            className="font-display inline-flex h-12 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-amber-300 border-b-4 border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-3.5 text-base font-bold text-amber-950 shadow-sm transition hover:brightness-105 active:translate-y-0.5"
+          >
             <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
-            <span>{hydrated ? stars : 0}</span>
-          </div>
+            <span>{safeStars}</span>
+          </button>
         ) : null}
 
         <button
@@ -92,6 +106,14 @@ export function MinimalHeader({
           <Lock className="h-5 w-5" />
         </button>
       </div>
-    </header>
+      </header>
+      {showStars ? (
+        <StickerDrawer
+          open={stickerOpen}
+          onClose={() => setStickerOpen(false)}
+          totalStars={safeStars}
+        />
+      ) : null}
+    </>
   );
 }

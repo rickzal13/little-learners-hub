@@ -13,6 +13,7 @@ import { TactileButton } from './TactileButton';
 interface GameResultCardProps {
   result: GameResultSummary;
   onPlayAgain: () => void;
+  playAgainLabel?: string;
   backHref?: string;
   backLabel?: string;
 }
@@ -20,6 +21,7 @@ interface GameResultCardProps {
 export function GameResultCard({
   result,
   onPlayAgain,
+  playAgainLabel = 'Main Lagi',
   backHref = '/kakak',
   backLabel = 'Menu Kakak',
 }: GameResultCardProps) {
@@ -117,7 +119,7 @@ export function GameResultCard({
           className="flex-1"
         >
           <RotateCcw className="h-5 w-5" />
-          Main Lagi
+          {playAgainLabel}
         </TactileButton>
         <Link
           href={backHref}

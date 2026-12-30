@@ -77,6 +77,16 @@ export function BarModelCanvas({
   const widths = computeRowWidths(problem.bars);
   const pendingIdentifySlots = getPendingIdentifySlots(problem, placedSlotIds);
   const isSolved = phase === 'problem-done' || phase === 'session-done';
+  const pendingSingleSegmentTotalValues = new Set<number>();
+  for (const r of problem.bars) {
+    if (
+      r.segments.length === 1 &&
+      pendingIdentifySlots.has(r.segments[0].id) &&
+      typeof r.totalValue === 'number'
+    ) {
+      pendingSingleSegmentTotalValues.add(r.totalValue);
+    }
+  }
 
   const rowTotalsWidthPct = problem.bars.map((row) =>
     getRowEffectiveWidthPct(row, widths)
@@ -252,7 +262,15 @@ export function BarModelCanvas({
     if (!hasTotalMeta) return null;
 
     const totalSlotId = `${row.id}:total`;
-    const isPending = pendingIdentifySlots.has(totalSlotId);
+    const singleSegmentPending =
+      row.segments.length === 1 && pendingIdentifySlots.has(row.segments[0].id);
+    const leaksPendingTotal =
+      typeof row.totalValue === 'number' &&
+      pendingSingleSegmentTotalValues.has(row.totalValue);
+    const isPending =
+      pendingIdentifySlots.has(totalSlotId) ||
+      singleSegmentPending ||
+      leaksPendingTotal;
     const isActiveTarget = activeTargetSlotId === totalSlotId;
     const isTrueUnknown = Boolean(row.totalIsUnknown) || row.totalValue === null;
 

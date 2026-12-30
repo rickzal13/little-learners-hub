@@ -131,8 +131,10 @@ export function mapBarModelRow(
   return parsed.data;
 }
 
-function mapStoryRow(row: StoryRow): StoryCard | null {
-  const parsedQuestions = z.array(storyQuestionSchema).safeParse(row.questions);
+export function mapStoryRow(row: StoryRow): StoryCard | null {
+  const parsedQuestions = z
+    .array(storyQuestionSchema)
+    .safeParse(parseJsonColumn(row.questions));
   if (!parsedQuestions.success || parsedQuestions.data.length === 0) {
     return null;
   }

@@ -34,9 +34,23 @@ function generateMathGate(): { a: number; b: number; answer: number } {
   return { a, b, answer: a + b };
 }
 
-function ParentalGateDialog({ onClose }: { onClose: () => void }) {
+function ParentalGateDialog({
+  onClose,
+  target,
+}: {
+  onClose: () => void;
+  target: 'menu' | 'sleepy' | 'reset';
+}) {
   const router = useRouter();
-  const { stars, resetStars, timerState, remainingMs, setRestTimer } = useApp();
+  const {
+    stars,
+    completedStoryIds,
+    completedBarModelIds,
+    resetStars,
+    timerState,
+    remainingMs,
+    setRestTimer,
+  } = useApp();
 
   const [unlocked, setUnlocked] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -47,6 +61,11 @@ function ParentalGateDialog({ onClose }: { onClose: () => void }) {
   const [holdProgress, setHoldProgress] = useState(0);
   const holdTimerRef = useRef<number | null>(null);
   const holdStartRef = useRef<number>(0);
+
+  const hasResettableProgress =
+    stars > 0 ||
+    completedStoryIds.length > 0 ||
+    completedBarModelIds.length > 0;
 
   const clearHoldTimer = () => {
     if (holdTimerRef.current !== null) {
@@ -115,7 +134,7 @@ function ParentalGateDialog({ onClose }: { onClose: () => void }) {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.92, y: 12 }}
       transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-      className="clay-card relative w-full max-w-md rounded-[2rem] border-2 border-amber-200 bg-[#fffdf7] p-6"
+      className="clay-card relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border-2 border-amber-200 bg-[#fffdf7] p-6"
     >
       <button
         type="button"
@@ -140,7 +159,7 @@ function ParentalGateDialog({ onClose }: { onClose: () => void }) {
           </h2>
           <p className="text-sm text-[#5c637a]">
             {unlocked
-              ? 'Atur waktu istirahat atau kembali ke beranda.'
+              ? 'Atur waktu istirahat, reset bintang, atau kembali ke beranda.'
               : 'Tahan 3 detik atau jawab soal hitung di bawah.'}
           </p>
         </div>
@@ -208,106 +227,130 @@ function ParentalGateDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="rounded-2xl border-2 border-emerald-100 bg-emerald-50/70 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-2 font-display text-base font-bold text-emerald-950">
-                <Clock className="h-5 w-5 text-emerald-600" />
-                Timer Istirahat
-              </span>
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-emerald-700">
-                {timerState.endsAt && remainingMs !== null
-                  ? remainingMs > 0
-                    ? `Sisa ${formatRemainingTime(remainingMs)}`
-                    : 'Waktu habis'
-                  : 'Nonaktif'}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {TIMER_OPTIONS.map((opt) => {
-                const active = timerState.durationMinutes === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelectTimer(opt.value)}
-                    className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 font-display text-sm font-semibold transition ${
-                      active
-                        ? 'border-emerald-500 bg-emerald-400 text-emerald-950 shadow-sm'
-                        : 'border-white bg-white text-[#2d3142] hover:border-emerald-200'
-                    }`}
-                  >
-                    {opt.value === 0 ? (
-                      <TimerOff className="h-4 w-4" />
-                    ) : (
-                      <Clock className="h-4 w-4" />
-                    )}
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Reset Bintang & Stiker (Parent-only with confirmation) */}
-          <div className="rounded-2xl border-2 border-rose-100 bg-rose-50/70 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 font-display text-base font-bold text-rose-950">
-                <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
-                Bintang &amp; Stiker
-              </span>
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-amber-800">
-                {stars} Bintang
-              </span>
-            </div>
-
-            {!confirmReset ? (
-              <div className="mt-3 flex flex-col gap-2">
-                {resetDone ? (
-                  <p className="text-xs font-bold text-emerald-700">
-                    Bintang &amp; koleksi stiker sudah direset ke 0.
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={stars === 0}
-                  onClick={() => {
-                    playSfx('pop');
-                    setResetDone(false);
-                    setConfirmReset(true);
-                  }}
-                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-white px-3 py-2.5 font-display text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  Reset Koleksi Stiker &amp; Bintang
-                </button>
+          <div className="flex flex-col gap-5">
+            <div
+              className={`rounded-2xl border-2 border-emerald-100 bg-emerald-50/70 p-4 ${
+                target === 'reset' ? 'order-2' : 'order-1'
+              }`}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="flex items-center gap-2 font-display text-base font-bold text-emerald-950">
+                  <Clock className="h-5 w-5 text-emerald-600" />
+                  Timer Istirahat
+                </span>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-emerald-700">
+                  {timerState.endsAt && remainingMs !== null
+                    ? remainingMs > 0
+                      ? `Sisa ${formatRemainingTime(remainingMs)}`
+                      : 'Waktu habis'
+                    : 'Nonaktif'}
+                </span>
               </div>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                <p className="text-xs font-bold text-rose-800">
-                  Yakin ingin mereset {stars} bintang dan mengunci ulang semua
-                  stiker?
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleConfirmResetStars}
-                    className="cursor-pointer rounded-2xl bg-rose-500 px-3 py-2.5 font-display text-sm font-bold text-white transition hover:bg-rose-600"
-                  >
-                    Ya, Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSfx('pop');
-                      setConfirmReset(false);
-                    }}
-                    className="cursor-pointer rounded-2xl border-2 border-slate-200 bg-white px-3 py-2.5 font-display text-sm font-bold text-slate-700 transition hover:bg-slate-50"
-                  >
-                    Batal
-                  </button>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {TIMER_OPTIONS.map((opt) => {
+                  const active = timerState.durationMinutes === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSelectTimer(opt.value)}
+                      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 font-display text-sm font-semibold transition ${
+                        active
+                          ? 'border-emerald-500 bg-emerald-400 text-emerald-950 shadow-sm'
+                          : 'border-white bg-white text-[#2d3142] hover:border-emerald-200'
+                      }`}
+                    >
+                      {opt.value === 0 ? (
+                        <TimerOff className="h-4 w-4" />
+                      ) : (
+                        <Clock className="h-4 w-4" />
+                      )}
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Reset Bintang & Progres (Parent-only with confirmation) */}
+            <div
+              className={`rounded-2xl border-2 border-rose-100 bg-rose-50/70 p-4 ${
+                target === 'reset' ? 'order-1 ring-2 ring-rose-300' : 'order-2'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-display text-base font-bold text-rose-950">
+                  <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
+                  Bintang &amp; Progres
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-amber-800">
+                    {stars} Bintang
+                  </span>
+                  {completedStoryIds.length > 0 ? (
+                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-sky-800">
+                      {completedStoryIds.length} Cerita
+                    </span>
+                  ) : null}
+                  {completedBarModelIds.length > 0 ? (
+                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-violet-800">
+                      {completedBarModelIds.length} Bar Model
+                    </span>
+                  ) : null}
                 </div>
               </div>
-            )}
+
+              {!confirmReset ? (
+                <div className="mt-3 flex flex-col gap-2">
+                  {resetDone ? (
+                    <p className="text-xs font-bold text-emerald-700">
+                      Bintang, koleksi stiker, dan tanda selesai soal sudah
+                      direset ke 0.
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={!hasResettableProgress}
+                    onClick={() => {
+                      playSfx('pop');
+                      setResetDone(false);
+                      setConfirmReset(true);
+                    }}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-white px-3 py-2.5 font-display text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Reset Koleksi Stiker &amp; Bintang
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2.5">
+                  <p className="text-xs font-bold text-rose-800">
+                    Yakin ingin mereset {stars} bintang, mengunci ulang semua
+                    stiker, dan mengosongkan tanda selesai pada soal cerita
+                    &amp; Bar Model?
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleConfirmResetStars}
+                      className="cursor-pointer rounded-2xl bg-rose-500 px-3 py-2.5 font-display text-sm font-bold text-white transition hover:bg-rose-600"
+                    >
+                      Ya, Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('pop');
+                        setConfirmReset(false);
+                      }}
+                      className="cursor-pointer rounded-2xl border-2 border-slate-200 bg-white px-3 py-2.5 font-display text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-col gap-2.5">
@@ -334,7 +377,7 @@ function ParentalGateDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function ParentalGateModal() {
-  const { isParentalOpen, closeParental } = useApp();
+  const { isParentalOpen, parentalTarget, closeParental } = useApp();
 
   return (
     <AnimatePresence>
@@ -348,7 +391,7 @@ export function ParentalGateModal() {
           aria-modal="true"
           aria-label="Pengaturan Orang Tua"
         >
-          <ParentalGateDialog onClose={closeParental} />
+          <ParentalGateDialog onClose={closeParental} target={parentalTarget} />
         </motion.div>
       ) : null}
     </AnimatePresence>
