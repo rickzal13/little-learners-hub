@@ -8,8 +8,8 @@ export default function BarModelPage() {
       <StorybookDecorations />
       <MinimalHeader
         title="Singapore Math"
-        backHref="/"
-        backLabel="Beranda"
+        backHref="/kakak"
+        backLabel="Ruang Kakak"
         showStars
         tone="lavender"
       />

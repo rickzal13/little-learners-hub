@@ -1,4 +1,9 @@
-import type { RestTimerOption, RestTimerState } from './types';
+import type {
+  RestTimerOption,
+  RestTimerState,
+  StarActivityEntry,
+  StarActivityKind,
+} from './types';
 
 export const STORAGE_KEYS = {
   stars: 'mainfokus_kakak_stars',
@@ -6,7 +11,10 @@ export const STORAGE_KEYS = {
   restTimer: 'mainfokus_rest_timer',
   completedStories: 'mainfokus_completed_stories',
   completedBarModels: 'mainfokus_completed_bar_models',
+  starHistory: 'mainfokus_star_history',
 } as const;
+
+export const MAX_STAR_HISTORY_ITEMS = 100;
 
 function hasStorage(): boolean {
   return (
@@ -156,4 +164,96 @@ export function readCompletedBarModels(): string[] {
 
 export function writeCompletedBarModels(ids: string[]): string[] {
   return writeStringIdList(STORAGE_KEYS.completedBarModels, ids);
+}
+
+export function isValidStarActivityKind(val: unknown): val is StarActivityKind {
+  return (
+    val === 'story' ||
+    val === 'bar-model' ||
+    val === 'math' ||
+    val === 'odd-one-out' ||
+    val === 'memory'
+  );
+}
+
+export function normalizeStarHistory(raw: unknown): StarActivityEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: StarActivityEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const candidate = item as Partial<StarActivityEntry>;
+    const id = typeof candidate.id === 'string' ? candidate.id.trim() : '';
+    const title =
+      typeof candidate.title === 'string' ? candidate.title.trim() : '';
+    const topic =
+      typeof candidate.topic === 'string' ? candidate.topic.trim() : '';
+    const emoji =
+      typeof candidate.emoji === 'string' ? candidate.emoji.trim() : '';
+    const completedAt =
+      typeof candidate.completedAt === 'string'
+        ? candidate.completedAt.trim()
+        : '';
+    const stars =
+      typeof candidate.stars === 'number' &&
+      Number.isFinite(candidate.stars) &&
+      candidate.stars > 0
+        ? Math.floor(candidate.stars)
+        : 0;
+
+    if (
+      !id ||
+      !isValidStarActivityKind(candidate.kind) ||
+      !title ||
+      !topic ||
+      !emoji ||
+      !completedAt ||
+      stars <= 0
+    ) {
+      continue;
+    }
+
+    const entry: StarActivityEntry = {
+      id,
+      kind: candidate.kind,
+      title,
+      topic,
+      emoji,
+      stars,
+      completedAt,
+    };
+    if (typeof candidate.itemId === 'string' && candidate.itemId.trim()) {
+      entry.itemId = candidate.itemId.trim();
+    }
+    valid.push(entry);
+    if (valid.length >= MAX_STAR_HISTORY_ITEMS) break;
+  }
+  return valid;
+}
+
+export function readStarHistory(): StarActivityEntry[] {
+  if (!hasStorage()) return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.starHistory);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return normalizeStarHistory(parsed);
+  } catch {
+    return [];
+  }
+}
+
+export function writeStarHistory(
+  entries: StarActivityEntry[]
+): StarActivityEntry[] {
+  const normalized = normalizeStarHistory(entries);
+  if (!hasStorage()) return normalized;
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.starHistory,
+      JSON.stringify(normalized)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+  return normalized;
 }

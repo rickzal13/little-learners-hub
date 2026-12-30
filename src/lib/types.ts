@@ -1,4 +1,4 @@
-export type ProfileMode = 'kakak' | 'adik' | 'bar-model';
+export type ProfileMode = 'kakak' | 'adik';
 
 export type BarModelCategory =
   | 'part-whole'
@@ -131,3 +131,26 @@ export interface AuthUser {
   email: string;
   role: string;
 }
+
+export type StarActivityKind =
+  | 'story'
+  | 'bar-model'
+  | 'math'
+  | 'odd-one-out'
+  | 'memory';
+
+export interface StarActivityEntry {
+  id: string;
+  kind: StarActivityKind;
+  title: string;
+  topic: string;
+  emoji: string;
+  stars: number;
+  completedAt: string;
+  itemId?: string;
+}
+
+export type StarActivityInput = Omit<
+  StarActivityEntry,
+  'id' | 'stars' | 'completedAt'
+>;

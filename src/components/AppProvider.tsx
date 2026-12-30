@@ -17,14 +17,21 @@ import {
   readCompletedStories,
   readMuted,
   readRestTimer,
+  readStarHistory,
   readStars,
   writeCompletedBarModels,
   writeCompletedStories,
   writeMuted,
   writeRestTimer,
+  writeStarHistory,
   writeStars,
 } from '@/lib/storage';
-import type { RestTimerOption, RestTimerState } from '@/lib/types';
+import type {
+  RestTimerOption,
+  RestTimerState,
+  StarActivityEntry,
+  StarActivityInput,
+} from '@/lib/types';
 import { playSfx, setSoundMuted } from '@/utils/sound';
 
 const emptySubscribe = () => () => {};
@@ -33,15 +40,30 @@ const getServerHydrated = () => false;
 
 type ParentalTarget = 'menu' | 'sleepy' | 'reset';
 
+interface CompletionMeta {
+  title: string;
+  topic: string;
+  emoji: string;
+}
+
 interface AppContextValue {
   hydrated: boolean;
   stars: number;
-  addStars: (amount: number) => void;
+  addStars: (amount: number, activity?: StarActivityInput) => void;
   resetStars: () => void;
+  starHistory: StarActivityEntry[];
   completedStoryIds: string[];
   completedBarModelIds: string[];
-  claimStoryCompletion: (storyId: string, starAmount?: number) => boolean;
-  claimBarModelCompletion: (problemId: string, starAmount?: number) => boolean;
+  claimStoryCompletion: (
+    storyId: string,
+    starAmount?: number,
+    meta?: CompletionMeta
+  ) => boolean;
+  claimBarModelCompletion: (
+    problemId: string,
+    starAmount?: number,
+    meta?: CompletionMeta
+  ) => boolean;
   muted: boolean;
   toggleMuted: () => void;
   timerState: RestTimerState;
@@ -63,12 +85,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getServerHydrated
   );
   const [stars, setStars] = useState<number>(() => readStars());
+  const [starHistory, setStarHistory] = useState<StarActivityEntry[]>(() =>
+    readStarHistory()
+  );
   const [completedStoryIds, setCompletedStoryIds] = useState<string[]>(() =>
     readCompletedStories()
   );
   const [completedBarModelIds, setCompletedBarModelIds] = useState<string[]>(
     () => readCompletedBarModels()
   );
+  const starHistoryRef = useRef<StarActivityEntry[]>(starHistory);
   const completedStoryIdsRef = useRef<string[]>(completedStoryIds);
   const completedBarModelIdsRef = useRef<string[]>(completedBarModelIds);
   const [muted, setMuted] = useState<boolean>(() => readMuted());
@@ -99,13 +125,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [timerState.endsAt]);
 
-  const addStars = useCallback((amount: number) => {
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    setStars((prev) => writeStars(prev + Math.floor(amount)));
-  }, []);
+  const appendStarActivity = useCallback(
+    (starsAwarded: number, activity?: StarActivityInput) => {
+      if (!activity || !Number.isFinite(starsAwarded) || starsAwarded <= 0) {
+        return;
+      }
+      const entry: StarActivityEntry = {
+        ...activity,
+        id: `${activity.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        stars: Math.floor(starsAwarded),
+        completedAt: new Date().toISOString(),
+      };
+      const next = writeStarHistory([entry, ...starHistoryRef.current]);
+      starHistoryRef.current = next;
+      setStarHistory(next);
+    },
+    []
+  );
+
+  const addStars = useCallback(
+    (amount: number, activity?: StarActivityInput) => {
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      const whole = Math.floor(amount);
+      setStars((prev) => writeStars(prev + whole));
+      appendStarActivity(whole, activity);
+    },
+    [appendStarActivity]
+  );
 
   const claimStoryCompletion = useCallback(
-    (storyId: string, starAmount = 1): boolean => {
+    (storyId: string, starAmount = 1, meta?: CompletionMeta): boolean => {
       const normalized = storyId.trim();
       if (!normalized || completedStoryIdsRef.current.includes(normalized)) {
         return false;
@@ -116,14 +165,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ]);
       completedStoryIdsRef.current = next;
       setCompletedStoryIds(next);
-      addStars(starAmount);
+      addStars(
+        starAmount,
+        meta
+          ? {
+              kind: 'story',
+              itemId: normalized,
+              title: meta.title,
+              topic: meta.topic,
+              emoji: meta.emoji,
+            }
+          : undefined
+      );
       return true;
     },
     [addStars]
   );
 
   const claimBarModelCompletion = useCallback(
-    (problemId: string, starAmount = 2): boolean => {
+    (problemId: string, starAmount = 2, meta?: CompletionMeta): boolean => {
       const normalized = problemId.trim();
       if (
         !normalized ||
@@ -137,7 +197,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ]);
       completedBarModelIdsRef.current = next;
       setCompletedBarModelIds(next);
-      addStars(starAmount);
+      addStars(
+        starAmount,
+        meta
+          ? {
+              kind: 'bar-model',
+              itemId: normalized,
+              title: meta.title,
+              topic: meta.topic,
+              emoji: meta.emoji,
+            }
+          : undefined
+      );
       return true;
     },
     [addStars]
@@ -145,6 +216,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetStars = useCallback(() => {
     setStars(writeStars(0));
+    starHistoryRef.current = writeStarHistory([]);
+    setStarHistory([]);
     completedStoryIdsRef.current = writeCompletedStories([]);
     setCompletedStoryIds([]);
     completedBarModelIdsRef.current = writeCompletedBarModels([]);
@@ -194,6 +267,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stars,
       addStars,
       resetStars,
+      starHistory,
       completedStoryIds,
       completedBarModelIds,
       claimStoryCompletion,
@@ -214,6 +288,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stars,
       addStars,
       resetStars,
+      starHistory,
       completedStoryIds,
       completedBarModelIds,
       claimStoryCompletion,

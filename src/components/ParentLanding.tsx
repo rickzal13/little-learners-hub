@@ -1,16 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Baby,
-  Blocks,
   BookOpen,
-  BookOpenCheck,
   Calculator,
   Clock,
   Gamepad2,
-  Layers,
   Lock,
   Music,
   Palette,
@@ -28,6 +26,7 @@ import type { ProfileMode, RestTimerOption } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
 import { MascotCompanion } from './MascotCompanion';
+import { StickerDrawer } from './StickerDrawer';
 import {
   AdikHeroBadge,
   KakakHeroBadge,
@@ -47,6 +46,7 @@ export function ParentLanding() {
   const {
     hydrated,
     stars,
+    starHistory,
     completedStoryIds,
     completedBarModelIds,
     muted,
@@ -55,10 +55,12 @@ export function ParentLanding() {
     setRestTimer,
     openParental,
   } = useApp();
+  const [starDetailOpen, setStarDetailOpen] = useState(false);
   const safeMuted = hydrated ? muted : false;
   const hasResettableProgress =
     hydrated &&
     (stars > 0 ||
+      starHistory.length > 0 ||
       completedStoryIds.length > 0 ||
       completedBarModelIds.length > 0);
 
@@ -68,12 +70,7 @@ export function ParentLanding() {
     if (timerState.durationMinutes > 0) {
       setRestTimer(timerState.durationMinutes);
     }
-    const targetRoute =
-      mode === 'kakak'
-        ? '/kakak'
-        : mode === 'bar-model'
-          ? '/bar-model'
-          : '/adik';
+    const targetRoute = mode === 'kakak' ? '/kakak' : '/adik';
     router.push(targetRoute);
   };
 
@@ -99,15 +96,18 @@ export function ParentLanding() {
           {hasResettableProgress ? (
             <button
               type="button"
-              onClick={() => openParental('reset')}
-              aria-label={`Reset ${stars} bintang dan progres`}
-              title="Reset Bintang & Progres (Orang Tua)"
+              onClick={() => {
+                playSfx('chime');
+                setStarDetailOpen(true);
+              }}
+              aria-label={`Lihat detail ${stars} bintang dan soal selesai`}
+              title="Lihat Detail Soal Selesai, Stiker & Reset"
               className="font-display inline-flex h-12 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-amber-300 border-b-4 border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-3 text-sm font-bold text-amber-950 shadow-sm transition hover:brightness-105 active:translate-y-0.5 sm:px-3.5"
             >
               <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
               <span>{stars}</span>
               <span className="hidden text-xs font-extrabold text-amber-800 sm:inline">
-                · Reset
+                · Detail
               </span>
             </button>
           ) : null}
@@ -188,8 +188,8 @@ export function ParentLanding() {
           </p>
         </div>
 
-        {/* 3-column category profile cards */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-7">
+        {/* 2-column category profile cards */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-7">
           {/* Card 1: Anak */}
           <motion.button
             type="button"
@@ -237,6 +237,10 @@ export function ParentLanding() {
                   <Calculator className="h-3.5 w-3.5 text-sky-500" />
                   Berhitung
                 </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-violet-800">
+                  <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                  Bar Model
+                </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-emerald-800">
                   <BookOpen className="h-3.5 w-3.5 text-emerald-500" />
                   Cerita 3D
@@ -247,7 +251,7 @@ export function ParentLanding() {
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-amber-800">
                   <Gamepad2 className="h-3.5 w-3.5 text-amber-500" />
-                  4 Game
+                  5 Game
                 </span>
               </div>
             </div>
@@ -308,135 +312,6 @@ export function ParentLanding() {
               </div>
             </div>
           </motion.button>
-
-          {/* Card 3: Penalaran / Singapore Math */}
-          <motion.button
-            type="button"
-            onClick={() => handleChooseMode('bar-model')}
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 22, delay: 0.22 }}
-            whileHover={{ y: -6, scale: 1.015 }}
-            whileTap={{ y: 4, scale: 0.98 }}
-            className="clay-card group relative flex min-h-[290px] cursor-pointer flex-col items-center justify-between overflow-hidden rounded-[2.25rem] border-4 border-white border-b-[10px] border-b-violet-400 bg-gradient-to-br from-violet-100 via-purple-50 to-indigo-100 p-7 text-center sm:min-h-[340px] sm:p-8"
-          >
-            <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/90 px-3.5 py-1.5 font-display text-sm font-bold text-violet-700 shadow-sm">
-              <Blocks className="h-4 w-4 text-violet-500" />
-              Penalaran
-            </span>
-
-            <span className="absolute top-6 right-6 inline-flex items-center gap-1 rounded-full border-2 border-amber-300 bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900 shadow-sm">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-              +2 ⭐ / soal baru
-            </span>
-
-            <motion.div
-              className="my-2"
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: 3.9, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <svg
-                viewBox="0 0 180 140"
-                className="h-32 w-44 drop-shadow-md sm:h-36 sm:w-48"
-                fill="none"
-                aria-hidden="true"
-              >
-                {/* Soft backdrop card */}
-                <rect
-                  x="16"
-                  y="24"
-                  width="148"
-                  height="92"
-                  rx="24"
-                  fill="#FFFFFF"
-                  fillOpacity="0.88"
-                  stroke="#DDD6FE"
-                  strokeWidth="3"
-                />
-                {/* Top bar row: two colored blocks */}
-                <rect
-                  x="30"
-                  y="42"
-                  width="74"
-                  height="28"
-                  rx="10"
-                  fill="#7DD3FC"
-                  stroke="#0284C7"
-                  strokeWidth="2.5"
-                />
-                <rect
-                  x="108"
-                  y="42"
-                  width="42"
-                  height="28"
-                  rx="10"
-                  fill="#6EE7B7"
-                  stroke="#059669"
-                  strokeWidth="2.5"
-                />
-                {/* Bottom bar row: whole target block with ? */}
-                <rect
-                  x="30"
-                  y="78"
-                  width="120"
-                  height="24"
-                  rx="10"
-                  fill="#FDE68A"
-                  stroke="#D97706"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                />
-                <text
-                  x="90"
-                  y="95"
-                  textAnchor="middle"
-                  fill="#92400E"
-                  fontSize="15"
-                  fontWeight="800"
-                >
-                  ?
-                </text>
-                {/* Sparkle accent */}
-                <path
-                  d="M150 18l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-7Z"
-                  fill="#FACC15"
-                  stroke="#CA8A04"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </motion.div>
-
-            <div className="space-y-3">
-              <div>
-                <h2 className="font-display text-3xl font-bold text-violet-950 sm:text-4xl">
-                  Singapore Math
-                </h2>
-                <p className="mt-1 text-base font-bold text-violet-800/85">
-                  Model Batang &amp; Soal Cerita
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-violet-800">
-                  <Blocks className="h-3.5 w-3.5 text-violet-500" />
-                  Bar Model
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-indigo-800">
-                  <Layers className="h-3.5 w-3.5 text-indigo-500" />
-                  Langkah Bertahap
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-emerald-800">
-                  <BookOpenCheck className="h-3.5 w-3.5 text-emerald-500" />
-                  Panduan Ortu
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-amber-800">
-                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                  +2 Bintang
-                </span>
-              </div>
-            </div>
-          </motion.button>
         </div>
 
         {/* Bottom parent Rest Timer bar + interactive mascot */}
@@ -480,6 +355,13 @@ export function ParentLanding() {
           />
         </div>
       </section>
+
+      <StickerDrawer
+        open={starDetailOpen}
+        onClose={() => setStarDetailOpen(false)}
+        totalStars={hydrated ? stars : 0}
+        initialTab="history"
+      />
     </main>
   );
 }

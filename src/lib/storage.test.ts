@@ -1,14 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  MAX_STAR_HISTORY_ITEMS,
   STORAGE_KEYS,
   createRestTimerState,
   formatRemainingTime,
   isValidRestTimerOption,
   readCompletedBarModels,
   readCompletedStories,
+  readStarHistory,
   writeCompletedBarModels,
   writeCompletedStories,
+  writeStarHistory,
 } from './storage';
+import type { StarActivityEntry } from './types';
 
 function installMockLocalStorage() {
   const store = new Map<string, string>();
@@ -84,5 +88,48 @@ describe('storage helpers', () => {
 
     storage.setItem(STORAGE_KEYS.completedBarModels, '"not-an-array"');
     expect(readCompletedBarModels()).toEqual([]);
+  });
+
+  it('persists, filters invalid entries, caps, and resets star history', () => {
+    const storage = installMockLocalStorage();
+    const validEntry: StarActivityEntry = {
+      id: 'story-1',
+      kind: 'story',
+      title: 'Miko & Tanaman Tomat',
+      topic: 'Sebab-Akibat & Pemahaman Alur',
+      emoji: '🪴🍅',
+      stars: 1,
+      completedAt: '2026-12-30T10:00:00.000Z',
+      itemId: 'story-01',
+    };
+
+    const invalidEntries = [
+      { id: '', kind: 'story', title: 'Kosong', topic: 'A', emoji: '⭐', stars: 1, completedAt: '2026-12-30T10:00:00.000Z' },
+      { id: 'bad-kind', kind: 'unknown', title: 'Salah', topic: 'A', emoji: '⭐', stars: 1, completedAt: '2026-12-30T10:00:00.000Z' },
+      { id: 'zero-stars', kind: 'math', title: 'Nol', topic: 'A', emoji: '🚀', stars: 0, completedAt: '2026-12-30T10:00:00.000Z' },
+      null,
+    ] as unknown as StarActivityEntry[];
+
+    expect(writeStarHistory([validEntry, ...invalidEntries])).toEqual([
+      validEntry,
+    ]);
+    expect(readStarHistory()).toEqual([validEntry]);
+
+    const manyEntries: StarActivityEntry[] = Array.from(
+      { length: MAX_STAR_HISTORY_ITEMS + 15 },
+      (_, idx) => ({
+        ...validEntry,
+        id: `item-${idx}`,
+        title: `Cerita ${idx}`,
+      })
+    );
+    expect(writeStarHistory(manyEntries)).toHaveLength(MAX_STAR_HISTORY_ITEMS);
+    expect(readStarHistory()).toHaveLength(MAX_STAR_HISTORY_ITEMS);
+
+    storage.setItem(STORAGE_KEYS.starHistory, '{broken');
+    expect(readStarHistory()).toEqual([]);
+
+    expect(writeStarHistory([])).toEqual([]);
+    expect(readStarHistory()).toEqual([]);
   });
 });

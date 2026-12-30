@@ -110,7 +110,12 @@ export function SpaceMathGame() {
 
       scheduleTimer(() => {
         if (currentIndex + 1 >= questions.length) {
-          addStars(1);
+          addStars(1, {
+            kind: 'math',
+            title: `Space Math (1–${maxNumber})`,
+            topic: `Tambah & Kurang · Solo (${TOTAL_QUESTIONS} soal)`,
+            emoji: '🚀',
+          });
           setPhase('done');
         } else {
           setCurrentIndex((prev) => prev + 1);
@@ -153,7 +158,12 @@ export function SpaceMathGame() {
           const finalKakak = vsScoresRef.current.kakak;
           const finalTamu = vsScoresRef.current.tamu;
           if (finalKakak >= finalTamu) {
-            addStars(1);
+            addStars(1, {
+              kind: 'math',
+              title: `Space Math VS (1–${maxNumber})`,
+              topic: `Tambah & Kurang · VS (Skor ${finalKakak}–${finalTamu})`,
+              emoji: '🚀',
+            });
           }
           setKakak((prev) => ({
             ...prev,

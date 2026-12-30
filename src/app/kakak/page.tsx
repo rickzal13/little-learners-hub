@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
+  Blocks,
   BookOpen,
   Calculator,
   Grid3x3,
@@ -69,6 +70,19 @@ const KAKAK_GAMES = [
       'from-amber-100 via-yellow-50 to-orange-100 border-b-amber-400 text-amber-950',
     iconClass: 'text-amber-600 bg-amber-100',
   },
+  {
+    href: '/bar-model',
+    title: 'Singapore Math',
+    subtitle: 'Pahami soal cerita langkah demi langkah dengan Bar Model',
+    emoji: '🧱',
+    badge: '+2 ⭐ / soal baru',
+    levelNote: 'Bar Model & Panduan Ortu',
+    icon: Blocks,
+    cardClass:
+      'from-indigo-100 via-violet-50 to-sky-100 border-b-indigo-400 text-indigo-950',
+    iconClass: 'text-indigo-600 bg-indigo-100',
+    featured: true,
+  },
 ];
 
 export default function KakakDashboardPage() {
@@ -115,7 +129,7 @@ export default function KakakDashboardPage() {
           </button>
         </div>
 
-        {/* 4 Game Cards */}
+        {/* 5 Game Cards (2x2 + 1 featured full-width card) */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:gap-6">
           {KAKAK_GAMES.map((game, idx) => {
             const Icon = game.icon;
@@ -132,6 +146,7 @@ export default function KakakDashboardPage() {
                 }}
                 whileHover={{ y: -5, scale: 1.015 }}
                 whileTap={{ y: 3, scale: 0.98 }}
+                className={game.featured ? 'sm:col-span-2' : undefined}
               >
                 <Link
                   href={game.href}

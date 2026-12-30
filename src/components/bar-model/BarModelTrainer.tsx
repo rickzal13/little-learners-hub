@@ -189,9 +189,20 @@ export function BarModelTrainer() {
 
     if (result.problemCompleted) {
       if (result.starsAwarded > 0) {
+        const categoryLabel =
+          CATEGORY_FILTERS.find((c) => c.id === currentProblem.category)
+            ?.label ?? currentProblem.category;
+        const difficultyLabel =
+          DIFFICULTY_FILTERS.find((d) => d.id === currentProblem.difficulty)
+            ?.label ?? currentProblem.difficulty;
         const awarded = claimBarModelCompletion(
           currentProblem.id,
-          result.starsAwarded
+          result.starsAwarded,
+          {
+            title: currentProblem.title,
+            topic: `${categoryLabel} · Level ${difficultyLabel}`,
+            emoji: currentProblem.illustration,
+          }
         );
         setLastProblemStarsAwarded(awarded ? result.starsAwarded : 0);
       } else {
@@ -234,8 +245,8 @@ export function BarModelTrainer() {
                 : `Latihan ulang selesai! (${solvedInCurrentSet}/${session.problems.length} soal sudah tuntas — bintang diklaim 1× per soal).`,
           }}
           onPlayAgain={() => startSession(filteredProblems)}
-          backHref="/"
-          backLabel="Beranda"
+          backHref="/kakak"
+          backLabel="Menu Kakak"
         />
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">

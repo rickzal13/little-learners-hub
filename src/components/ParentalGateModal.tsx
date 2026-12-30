@@ -44,6 +44,7 @@ function ParentalGateDialog({
   const router = useRouter();
   const {
     stars,
+    starHistory,
     completedStoryIds,
     completedBarModelIds,
     resetStars,
@@ -64,6 +65,7 @@ function ParentalGateDialog({
 
   const hasResettableProgress =
     stars > 0 ||
+    starHistory.length > 0 ||
     completedStoryIds.length > 0 ||
     completedBarModelIds.length > 0;
 

@@ -75,8 +75,8 @@ export function MinimalHeader({
               playSfx('chime');
               setStickerOpen(true);
             }}
-            aria-label="Lihat koleksi stiker dan reset bintang"
-            title="Lihat Koleksi Stiker & Bintang"
+            aria-label="Lihat detail soal selesai dan koleksi bintang"
+            title="Lihat Detail Soal & Bintang"
             className="font-display inline-flex h-12 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-amber-300 border-b-4 border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-3.5 text-base font-bold text-amber-950 shadow-sm transition hover:brightness-105 active:translate-y-0.5"
           >
             <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
@@ -112,6 +112,7 @@ export function MinimalHeader({
           open={stickerOpen}
           onClose={() => setStickerOpen(false)}
           totalStars={safeStars}
+          initialTab="history"
         />
       ) : null}
     </>

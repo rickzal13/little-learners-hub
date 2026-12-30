@@ -117,10 +117,22 @@ export function MemoryMatchGame() {
         }
 
         if (nextMatched.length >= deck.length / 2) {
+          const modeLabel =
+            mode === 'gambar' ? 'Mode Gambar' : 'Mode Cerdas (Berhitung)';
           if (gameMode === 'solo') {
-            addStars(2);
+            addStars(2, {
+              kind: 'memory',
+              title: 'Kartu Kembar',
+              topic: `${modeLabel} · ${totalCards} Kartu · Solo`,
+              emoji: '🃏',
+            });
           } else if (nextKakakScore >= nextTamuScore) {
-            addStars(2);
+            addStars(2, {
+              kind: 'memory',
+              title: 'Kartu Kembar VS',
+              topic: `${modeLabel} · ${totalCards} Kartu · VS (${nextKakakScore}–${nextTamuScore})`,
+              emoji: '🃏',
+            });
           }
           setPhase('done');
         }

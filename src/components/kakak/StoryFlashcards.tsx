@@ -72,7 +72,11 @@ export function StoryFlashcards() {
   };
 
   const handleClaimReward = () => {
-    const awarded = claimStoryCompletion(currentStory.id, 1);
+    const awarded = claimStoryCompletion(currentStory.id, 1, {
+      title: currentStory.title,
+      topic: currentStory.focus,
+      emoji: currentStory.illustration,
+    });
     setLastEarnedStars(awarded ? 1 : 0);
     playSfx('chime');
     setCompletedCard(currentStory);

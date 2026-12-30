@@ -129,7 +129,12 @@ export function OddOneOutGame() {
 
   const advanceSoloRound = () => {
     if (roundNumber >= TOTAL_ROUNDS) {
-      addStars(1);
+      addStars(1, {
+        kind: 'odd-one-out',
+        title: `Cari yang Berbeda (${gridSize}×${gridSize})`,
+        topic: `Fokus Visual · Solo (${TOTAL_ROUNDS} ronde)`,
+        emoji: '🔍',
+      });
       setPhase('done');
       return;
     }
@@ -181,7 +186,12 @@ export function OddOneOutGame() {
           const finalKakak = vsScoresRef.current.kakak;
           const finalTamu = vsScoresRef.current.tamu;
           if (finalKakak >= finalTamu) {
-            addStars(1);
+            addStars(1, {
+              kind: 'odd-one-out',
+              title: `Cari yang Berbeda VS (${gridSize}×${gridSize})`,
+              topic: `Fokus Visual · VS (Skor ${finalKakak}–${finalTamu})`,
+              emoji: '🔍',
+            });
           }
           setKakak((prev) => ({
             ...prev,
