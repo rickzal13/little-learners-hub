@@ -145,17 +145,18 @@ function StickerDrawerContent({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 40, scale: 0.96 }}
+      initial={{ opacity: 0, y: 40, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 30, scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-      className="clay-card relative max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-[2.25rem] border-4 border-white bg-[#fffdf7] p-6"
+      exit={{ opacity: 0, y: 30, scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+      className="clay-card pb-safe relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-[2rem] rounded-b-none border-x-2 border-t-2 border-b-0 border-white bg-[#fffdf7] p-5 sm:rounded-[2.25rem] sm:border-2 sm:p-6"
     >
+      <div className="sheet-handle mx-auto mb-3 sm:hidden" aria-hidden="true" />
       <button
         type="button"
         onClick={onClose}
         aria-label="Tutup detail bintang"
-        className="absolute top-4 right-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+        className="absolute top-4 right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 sm:h-11 sm:w-11"
       >
         <X className="h-5 w-5" />
       </button>
@@ -219,8 +220,8 @@ function StickerDrawerContent({
         <div className="space-y-4">
           {starHistory.length > 0 ? (
             <>
-              {/* Filter chips + counts */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              {/* Filter chips + counts (1-row swipeable on HP) */}
+              <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap">
                 {HISTORY_FILTERS.map((item) => {
                   const active = historyFilter === item.id;
                   const count =
@@ -239,7 +240,7 @@ function StickerDrawerContent({
                         playSfx('pop');
                         setHistoryFilter(item.id);
                       }}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border-2 px-3 py-1 font-display text-xs font-bold transition ${
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border-2 px-3 py-1 font-display text-xs font-bold transition ${
                         active
                           ? 'border-indigo-300 bg-indigo-100 text-indigo-950'
                           : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -433,7 +434,7 @@ export function StickerDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2438]/50 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2438]/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Detail Bintang dan Koleksi Stiker"

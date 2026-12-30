@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Grid2x2, Grid3x3, Play, Search, Swords, Timer, User } from 'lucide-react';
+import {
+  FlipVertical2,
+  Grid2x2,
+  Grid3x3,
+  Play,
+  Search,
+  Swords,
+  Timer,
+  User,
+} from 'lucide-react';
 import { useApp } from '@/components/AppProvider';
 import { GameResultCard } from '@/components/GameResultCard';
 import { TactileButton } from '@/components/TactileButton';
@@ -59,6 +68,7 @@ export function OddOneOutGame() {
   // VS state
   const [kakak, setKakak] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
   const [tamu, setTamu] = useState<VsPlayerState>(INITIAL_VS_PLAYER);
+  const [flipTopPlayer, setFlipTopPlayer] = useState(false);
   const timersRef = useRef<number[]>([]);
   const vsScoresRef = useRef<{ kakak: number; tamu: number }>({
     kakak: 0,
@@ -358,79 +368,111 @@ export function OddOneOutGame() {
     );
   }
 
-  // VS Split-Screen Layout
+  // VS Split-Screen Layout — 1 full screen with 180° flip toggle in portrait
   if (mode === 'vs') {
     const renderSide = (
       player: 'kakak' | 'tamu',
       label: string,
       state: VsPlayerState,
       toneClass: string,
-      badgeClass: string
+      badgeClass: string,
+      isTopInPortrait: boolean
     ) => {
       const round = rounds[Math.min(state.index, rounds.length - 1)];
       return (
         <div
-          className={`clay-card flex flex-1 flex-col gap-3 rounded-[2rem] border-4 border-white p-4 sm:p-5 ${toneClass}`}
+          className={`clay-card flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden rounded-[1.75rem] border-2 border-white p-2.5 transition-transform duration-300 sm:gap-2.5 sm:rounded-[2rem] sm:p-4 ${toneClass} ${
+            isTopInPortrait && flipTopPlayer ? 'rotate-180 lg:rotate-0' : ''
+          }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between gap-2">
             <span
-              className={`rounded-full px-3.5 py-1 font-display text-sm font-bold ${badgeClass}`}
+              className={`rounded-full px-2.5 py-0.5 font-display text-[11px] font-bold sm:px-3.5 sm:py-1 sm:text-sm ${badgeClass}`}
             >
               {label}
             </span>
-            <span className="font-display text-base font-bold text-[#2d3142]">
+            <span className="font-display text-xs font-bold text-[#2d3142] sm:text-base">
               Skor: {state.score}/{TOTAL_ROUNDS}
             </span>
           </div>
 
-          <p className="text-center font-display text-sm font-bold text-slate-600">
+          <p className="shrink-0 text-center font-display text-[11px] leading-tight font-bold text-slate-600 sm:text-sm">
             Cari {round.odd} di antara {round.base}
           </p>
 
-          <div
-            className={`mx-auto grid w-full gap-2 sm:gap-2.5 ${
-              gridSize === 3 ? 'max-w-sm grid-cols-3' : 'max-w-md grid-cols-4'
-            }`}
-          >
-            {round.cells.map((emoji, idx) => {
-              const isWrong = state.wrongIdx === idx;
-              return (
-                <motion.button
-                  key={`${player}-${state.index}-${idx}`}
-                  type="button"
-                  onClick={() => handleVsClick(player, idx)}
-                  whileTap={{ scale: 0.9 }}
-                  animate={isWrong ? { x: [0, -6, 6, 0] } : undefined}
-                  className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-2xl border-2 border-white border-b-[5px] border-b-slate-200 bg-white/95 select-none ${
-                    gridSize === 3
-                      ? 'text-4xl sm:text-5xl'
-                      : 'text-3xl sm:text-4xl'
-                  }`}
-                >
-                  {emoji}
-                </motion.button>
-              );
-            })}
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+            <div
+              className={`grid w-full gap-1 sm:gap-2 ${
+                gridSize === 3
+                  ? 'max-w-[168px] grid-cols-3 min-[390px]:max-w-[196px] sm:max-w-[260px] lg:max-w-sm'
+                  : 'max-w-[176px] grid-cols-4 min-[390px]:max-w-[212px] sm:max-w-[300px] lg:max-w-md'
+              }`}
+            >
+              {round.cells.map((emoji, idx) => {
+                const isWrong = state.wrongIdx === idx;
+                return (
+                  <motion.button
+                    key={`${player}-${state.index}-${idx}`}
+                    type="button"
+                    onClick={() => handleVsClick(player, idx)}
+                    whileTap={{ scale: 0.9 }}
+                    animate={isWrong ? { x: [0, -6, 6, 0] } : undefined}
+                    className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-white border-b-[3px] border-b-slate-200 bg-white/95 select-none sm:rounded-2xl sm:border-b-[4px] ${
+                      gridSize === 3
+                        ? 'text-xl min-[390px]:text-2xl sm:text-4xl lg:text-5xl'
+                        : 'text-lg min-[390px]:text-xl sm:text-3xl lg:text-4xl'
+                    }`}
+                  >
+                    {emoji}
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
         </div>
       );
     };
 
     return (
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-4 px-4 py-4 md:grid-cols-2 md:gap-6">
-        {renderSide(
-          'kakak',
-          '🚀 Kakak',
-          kakak,
-          'bg-gradient-to-br from-sky-100 to-emerald-50',
-          'bg-sky-300 text-sky-950'
-        )}
+      <div className="px-safe pb-safe mx-auto flex h-[calc(100dvh-4.75rem)] w-full max-w-6xl flex-col gap-2 py-2 sm:gap-3 sm:py-3 lg:flex-row lg:gap-5">
         {renderSide(
           'tamu',
           '🤝 Tamu',
           tamu,
-          'bg-gradient-to-br from-orange-100 to-amber-50',
-          'bg-orange-300 text-orange-950'
+          'bg-gradient-to-br from-orange-50 via-amber-50/90 to-orange-100/80',
+          'bg-orange-300 text-orange-950',
+          true
+        )}
+
+        {/* Portrait divider with 180° flip toggle for face-to-face play */}
+        <div className="flex shrink-0 items-center justify-center gap-2 lg:hidden">
+          <span className="h-px flex-1 bg-slate-200" />
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('pop');
+              setFlipTopPlayer((v) => !v);
+            }}
+            aria-pressed={flipTopPlayer}
+            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3.5 py-1 font-display text-xs font-bold shadow-xs transition ${
+              flipTopPlayer
+                ? 'border-orange-400 bg-orange-200 text-orange-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <FlipVertical2 className="h-3.5 w-3.5" />
+            {flipTopPlayer ? 'Atas Terbalik (Aktif)' : 'Putar Atas 180°'}
+          </button>
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        {renderSide(
+          'kakak',
+          '🚀 Kakak',
+          kakak,
+          'bg-gradient-to-br from-sky-50 via-emerald-50/90 to-sky-100/80',
+          'bg-sky-300 text-sky-950',
+          false
         )}
       </div>
     );
@@ -441,19 +483,19 @@ export function OddOneOutGame() {
   const timePercent = Math.max(0, (secondsLeft / ROUND_SECONDS) * 100);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 px-4 py-6">
-      <div className="clay-card flex w-full flex-col gap-2.5 rounded-3xl border-2 border-white bg-white/95 p-4">
+    <div className="px-safe pb-safe mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-5 sm:py-6">
+      <div className="clay-card flex w-full flex-col gap-2 rounded-3xl border-2 border-emerald-100 bg-white/95 p-3.5 sm:gap-2.5 sm:p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 font-display text-base font-bold text-emerald-900">
-            <Search className="h-5 w-5 text-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-emerald-900 sm:text-base">
+            <Search className="h-4 w-4 text-emerald-500 sm:h-5 sm:w-5" />
             Ronde {roundNumber} / {TOTAL_ROUNDS}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-sm font-bold text-amber-900">
-            <Timer className="h-4 w-4 text-amber-600" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900 sm:text-sm">
+            <Timer className="h-3.5 w-3.5 text-amber-600 sm:h-4 sm:w-4" />
             {secondsLeft} dtk
           </span>
         </div>
-        <div className="h-3.5 w-full overflow-hidden rounded-full bg-emerald-100">
+        <div className="h-3 w-full overflow-hidden rounded-full bg-emerald-100 sm:h-3.5">
           <div
             className={`h-full rounded-full transition-all duration-700 ${
               secondsLeft <= 4
@@ -463,7 +505,7 @@ export function OddOneOutGame() {
             style={{ width: `${timePercent}%` }}
           />
         </div>
-        <p className="text-center text-sm font-bold text-[#5c637a]">
+        <p className="text-center text-xs font-bold text-[#5c637a] sm:text-sm">
           {feedback === 'found'
             ? `Ketemu! Itu ${round.label}! ✨`
             : feedback === 'timeout'
@@ -475,8 +517,8 @@ export function OddOneOutGame() {
       </div>
 
       <div
-        className={`grid w-full gap-3 sm:gap-4 ${
-          gridSize === 3 ? 'max-w-md grid-cols-3' : 'max-w-lg grid-cols-4'
+        className={`grid w-full gap-2.5 sm:gap-4 ${
+          gridSize === 3 ? 'max-w-sm grid-cols-3 sm:max-w-md' : 'max-w-md grid-cols-4 sm:max-w-lg'
         }`}
       >
         {round.cells.map((emoji, idx) => {
@@ -489,20 +531,20 @@ export function OddOneOutGame() {
               key={`${roundNumber}-${idx}`}
               type="button"
               onClick={() => handleSoloClick(idx)}
-              whileHover={{ scale: 1.06 }}
+              whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.92 }}
               animate={
                 highlightOdd
-                  ? { scale: [1, 1.18, 1.06], rotate: [0, -6, 6, 0] }
+                  ? { scale: [1, 1.14, 1.05], rotate: [0, -6, 6, 0] }
                   : isWrong
                     ? { x: [0, -6, 6, 0] }
                     : undefined
               }
-              className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-3xl border-4 border-b-[8px] transition select-none ${
+              className={`clay-card flex aspect-square cursor-pointer items-center justify-center rounded-2xl border-2 border-b-[5px] transition select-none sm:rounded-3xl sm:border-b-[6px] ${
                 highlightOdd
                   ? 'border-amber-300 border-b-amber-500 bg-yellow-100 ring-4 ring-amber-300/60'
                   : 'border-white border-b-emerald-200 bg-white/95 hover:bg-emerald-50'
-              } ${gridSize === 3 ? 'text-5xl sm:text-6xl' : 'text-4xl sm:text-5xl'}`}
+              } ${gridSize === 3 ? 'text-4xl sm:text-6xl' : 'text-3xl sm:text-5xl'}`}
             >
               {emoji}
             </motion.button>

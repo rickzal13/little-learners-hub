@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calculator, Play, Rocket, Sparkles, Swords, User } from 'lucide-react';
+import {
+  Calculator,
+  FlipVertical2,
+  Play,
+  Rocket,
+  Sparkles,
+  Swords,
+  User,
+} from 'lucide-react';
 import { useApp } from '@/components/AppProvider';
 import { GameResultCard } from '@/components/GameResultCard';
 import { TactileButton } from '@/components/TactileButton';
@@ -52,6 +60,7 @@ export function SpaceMathGame() {
   // VS state (Kakak vs Tamu, same question set, independent side race)
   const [kakak, setKakak] = useState<PlayerState>(INITIAL_PLAYER);
   const [tamu, setTamu] = useState<PlayerState>(INITIAL_PLAYER);
+  const [flipTopPlayer, setFlipTopPlayer] = useState(false);
   const timersRef = useRef<number[]>([]);
   const vsScoresRef = useRef<{ kakak: number; tamu: number }>({
     kakak: 0,
@@ -332,42 +341,45 @@ export function SpaceMathGame() {
     );
   }
 
-  // VS Split-Screen Layout (Kakak vs Tamu)
+  // VS Split-Screen Layout (Kakak vs Tamu) — 1 full screen with 180° flip toggle in portrait
   if (mode === 'vs') {
     const renderSide = (
       player: 'kakak' | 'tamu',
       label: string,
       state: PlayerState,
       toneClass: string,
-      badgeClass: string
+      badgeClass: string,
+      isTopInPortrait: boolean
     ) => {
       const q = questions[Math.min(state.index, questions.length - 1)];
       return (
         <div
-          className={`clay-card flex flex-1 flex-col gap-4 rounded-[2rem] border-4 border-white p-4 sm:p-5 ${toneClass}`}
+          className={`clay-card flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-[1.75rem] border-2 border-white p-3 transition-transform duration-300 sm:gap-3 sm:rounded-[2rem] sm:p-4 ${toneClass} ${
+            isTopInPortrait && flipTopPlayer ? 'rotate-180 lg:rotate-0' : ''
+          }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span
-              className={`rounded-full px-3.5 py-1 font-display text-sm font-bold ${badgeClass}`}
+              className={`rounded-full px-3 py-0.5 font-display text-xs font-bold sm:px-3.5 sm:py-1 sm:text-sm ${badgeClass}`}
             >
               {label}
             </span>
-            <span className="font-display text-lg font-bold text-[#2d3142]">
+            <span className="font-display text-sm font-bold text-[#2d3142] sm:text-lg">
               Skor: {state.score}/{TOTAL_QUESTIONS}
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl bg-white/90 px-4 py-6 text-center shadow-inner">
-            <span className="text-xs font-extrabold text-slate-400">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-2xl bg-white/95 px-3 py-2 text-center shadow-inner sm:rounded-3xl sm:px-4 sm:py-4">
+            <span className="text-[11px] font-extrabold text-slate-400 sm:text-xs">
               Soal {Math.min(state.index + 1, TOTAL_QUESTIONS)} /{' '}
               {TOTAL_QUESTIONS}
             </span>
-            <p className="font-display mt-1 text-4xl font-bold text-[#2d3142] sm:text-5xl">
+            <p className="font-display mt-0.5 text-3xl font-bold text-[#2d3142] sm:text-4xl lg:text-5xl">
               {q.prompt} = ?
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             {q.options.map((opt, idx) => {
               const isWrong = state.wrongOpt === opt;
               const isBurst = state.burstOpt === opt;
@@ -376,15 +388,15 @@ export function SpaceMathGame() {
                   key={`${player}-${q.id}-${opt}`}
                   type="button"
                   onClick={() => handleVsAnswer(player, opt)}
-                  whileTap={{ y: 3, scale: 0.96 }}
+                  whileTap={{ y: 2, scale: 0.96 }}
                   animate={
                     isWrong
                       ? { x: [0, -7, 7, 0] }
                       : isBurst
-                        ? { scale: [1, 1.12, 1] }
+                        ? { scale: [1, 1.1, 1] }
                         : undefined
                   }
-                  className={`flex min-h-[76px] cursor-pointer items-center justify-center rounded-2xl border-2 border-white border-b-[6px] bg-gradient-to-b font-display text-3xl font-bold shadow-sm select-none sm:min-h-[88px] sm:text-4xl ${OPTION_STYLES[idx % OPTION_STYLES.length]}`}
+                  className={`flex min-h-[50px] cursor-pointer items-center justify-center rounded-2xl border-2 border-white border-b-[4px] bg-gradient-to-b font-display text-2xl font-bold shadow-xs select-none sm:min-h-[68px] sm:text-3xl lg:min-h-[82px] lg:text-4xl ${OPTION_STYLES[idx % OPTION_STYLES.length]}`}
                 >
                   {opt}
                 </motion.button>
@@ -396,20 +408,45 @@ export function SpaceMathGame() {
     };
 
     return (
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-4 px-4 py-4 md:grid-cols-2 md:gap-6">
-        {renderSide(
-          'kakak',
-          '🚀 Kakak',
-          kakak,
-          'bg-gradient-to-br from-sky-100 to-cyan-50',
-          'bg-sky-300 text-sky-950'
-        )}
+      <div className="px-safe pb-safe mx-auto flex h-[calc(100dvh-4.75rem)] w-full max-w-6xl flex-col gap-2 py-2 sm:gap-3 sm:py-3 lg:flex-row lg:gap-5">
         {renderSide(
           'tamu',
           '🤝 Tamu',
           tamu,
-          'bg-gradient-to-br from-orange-100 to-amber-50',
-          'bg-orange-300 text-orange-950'
+          'bg-gradient-to-br from-orange-50 via-amber-50/90 to-orange-100/80',
+          'bg-orange-300 text-orange-950',
+          true
+        )}
+
+        {/* Portrait divider with 180° flip toggle for face-to-face tabletop play */}
+        <div className="flex shrink-0 items-center justify-center gap-2 lg:hidden">
+          <span className="h-px flex-1 bg-slate-200" />
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('pop');
+              setFlipTopPlayer((v) => !v);
+            }}
+            aria-pressed={flipTopPlayer}
+            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3.5 py-1 font-display text-xs font-bold shadow-xs transition ${
+              flipTopPlayer
+                ? 'border-orange-400 bg-orange-200 text-orange-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <FlipVertical2 className="h-3.5 w-3.5" />
+            {flipTopPlayer ? 'Atas Terbalik (Aktif)' : 'Putar Atas 180°'}
+          </button>
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        {renderSide(
+          'kakak',
+          '🚀 Kakak',
+          kakak,
+          'bg-gradient-to-br from-sky-50 via-cyan-50/90 to-sky-100/80',
+          'bg-sky-300 text-sky-950',
+          false
         )}
       </div>
     );
@@ -418,17 +455,17 @@ export function SpaceMathGame() {
   // Solo Layout
   const currentQuestion = questions[currentIndex];
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-6 px-4 py-6">
-      <div className="flex items-center gap-2.5">
+    <div className="px-safe pb-safe mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-6">
+      <div className="flex items-center gap-2 sm:gap-2.5">
         {questions.map((q, idx) => (
           <div
             key={q.id}
-            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 font-display text-sm font-bold transition ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-display text-sm font-bold transition sm:h-10 sm:w-10 ${
               idx < currentIndex
                 ? 'border-emerald-400 bg-emerald-300 text-emerald-950'
                 : idx === currentIndex
-                  ? 'scale-110 border-sky-400 bg-sky-200 text-sky-950 shadow-sm'
-                  : 'border-white bg-white/80 text-slate-400'
+                  ? 'scale-110 border-sky-400 bg-sky-200 text-sky-950 shadow-xs'
+                  : 'border-white bg-white/85 text-slate-400'
             }`}
           >
             {idx < currentIndex ? '⭐' : idx + 1}
@@ -445,18 +482,18 @@ export function SpaceMathGame() {
             : { opacity: 1, y: 0, x: 0 }
         }
         transition={{ duration: 0.35 }}
-        className="clay-card relative flex w-full flex-col items-center gap-4 rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-indigo-100 via-sky-50 to-white p-8 text-center sm:p-10"
+        className="clay-card relative flex w-full flex-col items-center gap-3 rounded-[2rem] border-2 border-sky-100 bg-gradient-to-br from-indigo-50/80 via-sky-50/60 to-white p-6 text-center sm:gap-4 sm:rounded-[2.25rem] sm:p-9"
       >
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-1 font-display text-xs font-bold text-sky-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1 font-display text-xs font-bold text-sky-700 shadow-2xs">
           <Rocket className="h-4 w-4 text-sky-500" />
           Soal {currentIndex + 1} dari {questions.length}
         </span>
 
-        <p className="font-display text-6xl font-bold tracking-wider text-indigo-950 sm:text-7xl">
+        <p className="font-display text-5xl font-bold tracking-wider text-indigo-950 sm:text-7xl">
           {currentQuestion.prompt} = ?
         </p>
 
-        <p className="text-sm font-bold text-slate-500">
+        <p className="text-xs font-bold text-slate-500 sm:text-sm">
           {wrongOption !== null
             ? 'Hampir tepat! Coba hitung pelan-pelan lagi ya 😊'
             : burstOption !== null
@@ -465,7 +502,7 @@ export function SpaceMathGame() {
         </p>
       </motion.div>
 
-      <div className="grid w-full grid-cols-2 gap-4 sm:gap-5">
+      <div className="grid w-full grid-cols-2 gap-3 sm:gap-5">
         {currentQuestion.options.map((opt, idx) => {
           const isWrong = wrongOption === opt;
           const isBurst = burstOption === opt;
@@ -474,18 +511,18 @@ export function SpaceMathGame() {
               key={opt}
               type="button"
               onClick={() => handleSoloAnswer(opt)}
-              whileHover={{ y: -4, scale: 1.03 }}
-              whileTap={{ y: 3, scale: 0.96 }}
+              whileHover={{ y: -3, scale: 1.02 }}
+              whileTap={{ y: 2, scale: 0.96 }}
               animate={
                 isBurst
-                  ? { scale: [1, 1.18, 1.05], rotate: [0, 3, -3, 0] }
+                  ? { scale: [1, 1.14, 1.04], rotate: [0, 3, -3, 0] }
                   : isWrong
                     ? { x: [0, -8, 8, 0] }
                     : undefined
               }
-              className={`clay-card relative flex min-h-[104px] cursor-pointer items-center justify-center gap-2 rounded-[2rem] border-4 border-white border-b-[10px] bg-gradient-to-b font-display text-4xl font-bold shadow-md select-none sm:text-5xl ${OPTION_STYLES[idx % OPTION_STYLES.length]}`}
+              className={`clay-card relative flex min-h-[84px] cursor-pointer items-center justify-center gap-2 rounded-[1.75rem] border-2 border-white border-b-[6px] bg-gradient-to-b font-display text-4xl font-bold shadow-sm select-none sm:min-h-[104px] sm:rounded-[2rem] sm:border-b-[8px] sm:text-5xl ${OPTION_STYLES[idx % OPTION_STYLES.length]}`}
             >
-              {isBurst ? <Sparkles className="h-8 w-8 text-amber-600" /> : null}
+              {isBurst ? <Sparkles className="h-7 w-7 text-amber-600 sm:h-8 sm:w-8" /> : null}
               {opt}
             </motion.button>
           );

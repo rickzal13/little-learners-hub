@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -27,6 +27,7 @@ export function StoryFlashcards() {
   const [revealedIds, setRevealedIds] = useState<number[]>([]);
   const [completedCard, setCompletedCard] = useState<StoryCard | null>(null);
   const [lastEarnedStars, setLastEarnedStars] = useState<0 | 1>(0);
+  const activePillRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +48,14 @@ export function StoryFlashcards() {
 
   const safeCompletedIds = hydrated ? completedStoryIds : [];
   const safeIndex = stories.length > 0 ? storyIndex % stories.length : 0;
+
+  useEffect(() => {
+    activePillRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [safeIndex, stories.length]);
   const currentStory = stories[safeIndex] ?? STATIC_STORY_CARDS[0];
   const completedCount = stories.filter((s) =>
     safeCompletedIds.includes(s.id)
@@ -118,7 +127,7 @@ export function StoryFlashcards() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-4 px-4 py-5 sm:px-6">
+    <div className="px-safe pb-safe mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-3 py-3 sm:gap-4 sm:py-5">
       {/* Story selector header */}
       <div className="flex w-full items-center justify-between gap-2">
         <button
@@ -128,19 +137,19 @@ export function StoryFlashcards() {
             resetCardState((safeIndex - 1 + stories.length) % stories.length);
           }}
           aria-label="Cerita sebelumnya"
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-sm hover:bg-amber-50"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-xs hover:bg-amber-50 sm:h-11 sm:w-11"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-200 bg-white/95 px-4 py-1.5 font-display text-sm font-bold text-amber-900 shadow-sm">
-            <BookOpen className="h-4 w-4 text-amber-500" />
-            Cerita {safeIndex + 1} dari {stories.length}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-200 bg-white/95 px-3 py-1 font-display text-xs font-bold text-amber-900 shadow-xs sm:px-4 sm:py-1.5 sm:text-sm">
+            <BookOpen className="h-3.5 w-3.5 text-amber-500 sm:h-4 sm:w-4" />
+            Cerita {safeIndex + 1} / {stories.length}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-emerald-200 bg-emerald-50 px-3.5 py-1.5 font-display text-xs font-bold text-emerald-900 shadow-sm sm:text-sm">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            Selesai: {completedCount}/{stories.length}
+          <span className="inline-flex items-center gap-1 rounded-full border-2 border-emerald-200 bg-emerald-50 px-3 py-1 font-display text-xs font-bold text-emerald-900 shadow-xs sm:px-3.5 sm:py-1.5 sm:text-sm">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 sm:h-4 sm:w-4" />
+            {completedCount}/{stories.length}
           </span>
         </div>
 
@@ -151,20 +160,21 @@ export function StoryFlashcards() {
             resetCardState((safeIndex + 1) % stories.length);
           }}
           aria-label="Cerita berikutnya"
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-sm hover:bg-amber-50"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-white bg-white/95 text-amber-800 shadow-xs hover:bg-amber-50 sm:h-11 sm:w-11"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Clickable story status pills */}
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
+      {/* 1-row swipeable story status pills */}
+      <div className="no-scrollbar flex w-full snap-x flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-1 sm:gap-2">
         {stories.map((story, idx) => {
           const isDone = safeCompletedIds.includes(story.id);
           const isActive = idx === safeIndex;
           return (
             <button
               key={story.id}
+              ref={isActive ? activePillRef : null}
               type="button"
               onClick={() => {
                 playSfx('pop');
@@ -172,7 +182,7 @@ export function StoryFlashcards() {
               }}
               aria-label={`Cerita ${idx + 1} (${isDone ? 'Sudah selesai' : 'Belum dijawab'})`}
               title={`${story.title} — ${isDone ? 'Sudah selesai' : 'Belum dijawab'}`}
-              className={`inline-flex h-9 min-w-[2.5rem] cursor-pointer items-center justify-center gap-1 rounded-full border-2 px-3 font-display text-xs font-bold transition ${
+              className={`inline-flex h-9 min-w-[2.5rem] shrink-0 snap-center cursor-pointer items-center justify-center gap-1 rounded-full border-2 px-3 font-display text-xs font-bold transition ${
                 isDone
                   ? 'border-emerald-300 bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
                   : 'border-amber-200 bg-white/95 text-amber-900 hover:bg-amber-50'
@@ -199,26 +209,26 @@ export function StoryFlashcards() {
           className="preserve-3d grid w-full"
         >
           {/* FRONT: Story */}
-          <div className="backface-hidden clay-card col-start-1 row-start-1 flex min-h-[440px] flex-col justify-between gap-5 rounded-[2.5rem] border-4 border-white border-b-[12px] border-b-amber-400 bg-gradient-to-br from-amber-50 via-white to-yellow-100 p-6 sm:min-h-[470px] sm:p-9">
-            <div className="flex flex-col items-center gap-4 text-center">
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-amber-800">
+          <div className="backface-hidden clay-card col-start-1 row-start-1 flex min-h-[370px] flex-col justify-between gap-4 rounded-[2rem] border-2 border-amber-200/80 border-b-[8px] border-b-amber-400 bg-gradient-to-br from-amber-50/75 via-white to-yellow-50/80 p-5 sm:min-h-[450px] sm:gap-5 sm:rounded-[2.25rem] sm:p-8">
+            <div className="flex flex-col items-center gap-3 text-center sm:gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-[11px] font-extrabold text-amber-800 sm:px-3.5 sm:text-xs">
                   {currentStory.focus}
                 </span>
                 {isCurrentCompleted ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 sm:px-3 sm:text-xs">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                     Sudah Selesai · ⭐ Diklaim
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-900">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-extrabold text-sky-900 sm:px-3 sm:text-xs">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                     Belum Dijawab · +1 ⭐
                   </span>
                 )}
               </div>
 
-              <div className="flex h-28 w-full max-w-xs items-center justify-center rounded-[2rem] bg-white/90 text-5xl tracking-widest shadow-inner sm:text-6xl">
+              <div className="flex h-24 w-full max-w-[15rem] items-center justify-center rounded-[1.75rem] bg-white/95 text-5xl tracking-widest shadow-inner sm:h-28 sm:max-w-xs sm:rounded-[2rem] sm:text-6xl">
                 {currentStory.illustration}
               </div>
 
@@ -226,7 +236,7 @@ export function StoryFlashcards() {
                 {currentStory.title}
               </h1>
 
-              <p className="max-w-lg text-left text-lg leading-relaxed font-semibold text-[#2d3142] sm:text-center sm:text-xl">
+              <p className="max-w-lg text-left text-base leading-relaxed font-semibold text-[#2d3142] sm:text-center sm:text-xl">
                 {currentStory.story}
               </p>
             </div>
@@ -235,19 +245,19 @@ export function StoryFlashcards() {
               variant="peach"
               sound="flip"
               onClick={() => setFlipped(true)}
-              className="w-full py-4 text-base sm:text-lg"
+              className="w-full py-3.5 text-sm sm:py-4 sm:text-lg"
             >
               Sudah Selesai Baca
-              <ArrowRight className="h-5 w-5" />
+              <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
               Lihat Pertanyaan
             </TactileButton>
           </div>
 
           {/* BACK: 3 Comprehension Questions */}
-          <div className="backface-hidden rotate-y-180 clay-card col-start-1 row-start-1 flex min-h-[440px] flex-col justify-between gap-4 rounded-[2.5rem] border-4 border-white border-b-[12px] border-b-sky-400 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-6 sm:min-h-[470px] sm:p-8">
-            <div className="space-y-3">
+          <div className="backface-hidden rotate-y-180 clay-card col-start-1 row-start-1 flex min-h-[370px] flex-col justify-between gap-3.5 rounded-[2rem] border-2 border-sky-200/80 border-b-[8px] border-b-sky-400 bg-gradient-to-br from-sky-50/75 via-white to-emerald-50/70 p-4 sm:min-h-[450px] sm:gap-4 sm:rounded-[2.25rem] sm:p-7">
+            <div className="space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold text-sky-950 sm:text-2xl">
+                <h2 className="font-display text-lg font-bold text-sky-950 sm:text-2xl">
                   Ayo Jawab!
                 </h2>
                 <button
@@ -256,32 +266,32 @@ export function StoryFlashcards() {
                     playSfx('flip');
                     setFlipped(false);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-white px-3.5 py-2 font-display text-xs font-bold text-sky-700 shadow-sm hover:bg-sky-100 sm:text-sm"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-sky-100 bg-white px-3 py-1.5 font-display text-xs font-bold text-sky-700 shadow-2xs hover:bg-sky-100 sm:px-3.5 sm:py-2 sm:text-sm"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   Balik ke Cerita
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 {currentStory.questions.map((q, idx) => {
                   const revealed = revealedIds.includes(q.id);
                   return (
                     <div
                       key={q.id}
-                      className={`rounded-2xl border-2 bg-white p-3.5 shadow-sm transition ${
+                      className={`rounded-2xl border-2 bg-white p-3 shadow-2xs transition sm:p-3.5 ${
                         revealed ? 'border-emerald-200' : 'border-sky-100'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-display text-base leading-snug font-semibold text-[#2d3142]">
-                          <span className="mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-200 text-xs font-bold text-sky-950">
+                        <p className="font-display text-sm leading-snug font-semibold text-[#2d3142] sm:text-base">
+                          <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-200 text-[11px] font-bold text-sky-950 sm:h-6 sm:w-6 sm:text-xs">
                             {idx + 1}
                           </span>
                           {q.question}
                         </p>
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold sm:text-[11px] ${
                             revealed
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-slate-100 text-slate-500'
@@ -290,10 +300,10 @@ export function StoryFlashcards() {
                           {revealed ? (
                             <>
                               <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                              Sudah dicek
+                              Dicek
                             </>
                           ) : (
-                            'Belum dicek'
+                            'Belum'
                           )}
                         </span>
                       </div>

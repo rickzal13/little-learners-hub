@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -97,6 +97,7 @@ export function BarModelTrainer() {
   const [manualHintOpen, setManualHintOpen] = useState(false);
   const [lastProblemStarsAwarded, setLastProblemStarsAwarded] =
     useState<number>(0);
+  const activeProblemPillRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +116,15 @@ export function BarModelTrainer() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (mode !== 'session') return;
+    activeProblemPillRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [mode, session.currentProblemIndex, session.problems.length]);
 
   const filteredProblems = useMemo(
     () => filterBarModelProblems(allProblems, category, difficulty),
@@ -315,31 +325,31 @@ export function BarModelTrainer() {
         </div>
 
         {/* Main Setup Card */}
-        <div className="clay-card flex flex-col gap-5 rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-violet-100/90 via-white to-sky-50 p-6 sm:p-8">
+        <div className="clay-card flex flex-col gap-4 rounded-[2rem] border-2 border-violet-100 bg-gradient-to-br from-violet-50/90 via-white to-sky-50/70 p-4 sm:gap-5 sm:rounded-[2.25rem] sm:p-7">
           <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[1.75rem] bg-white text-violet-600 shadow-sm">
-              <Blocks className="h-11 w-11" />
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-violet-600 shadow-xs sm:h-18 sm:w-18 sm:rounded-[1.5rem]">
+              <Blocks className="h-8 w-8 sm:h-10 sm:w-10" />
             </div>
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-0.5 font-display text-xs font-bold text-violet-800">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                 +{BAR_MODEL_STARS_PER_PROBLEM} ⭐ / soal baru (1× klaim)
               </div>
-              <h1 className="font-display text-2xl font-bold text-violet-950 sm:text-3xl">
+              <h1 className="font-display text-xl font-bold text-violet-950 sm:text-3xl">
                 Latihan Singapore Math · Bar Model
               </h1>
-              <p className="text-sm font-bold text-[#5c637a] sm:text-base">
+              <p className="text-xs font-bold text-[#5c637a] sm:text-base">
                 Pahami soal cerita langkah demi langkah dengan gambar batang yang jelas.
               </p>
             </div>
           </div>
 
-          {/* Category filter */}
-          <div className="space-y-2">
-            <p className="font-display text-sm font-bold text-[#2d3142]">
+          {/* Category filter (1-row swipeable on HP) */}
+          <div className="space-y-1.5">
+            <p className="font-display text-xs font-bold text-[#2d3142] sm:text-sm">
               Pilih Pola Soal:
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap">
               {CATEGORY_FILTERS.map((item) => {
                 const active = category === item.id;
                 return (
@@ -350,9 +360,9 @@ export function BarModelTrainer() {
                       playSfx('pop');
                       setCategory(item.id);
                     }}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 font-display text-sm font-bold transition ${
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-display text-xs font-bold transition sm:px-3.5 sm:text-sm ${
                       active
-                        ? 'border-violet-400 bg-violet-200 text-violet-950 shadow-sm'
+                        ? 'border-violet-400 bg-violet-200 text-violet-950 shadow-2xs'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-violet-50'
                     }`}
                   >
@@ -364,12 +374,12 @@ export function BarModelTrainer() {
             </div>
           </div>
 
-          {/* Difficulty filter */}
-          <div className="space-y-2">
-            <p className="font-display text-sm font-bold text-[#2d3142]">
+          {/* Difficulty filter (1-row swipeable on HP) */}
+          <div className="space-y-1.5">
+            <p className="font-display text-xs font-bold text-[#2d3142] sm:text-sm">
               Pilih Tingkat Tantangan:
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap">
               {DIFFICULTY_FILTERS.map((item) => {
                 const active = difficulty === item.id;
                 return (
@@ -380,9 +390,9 @@ export function BarModelTrainer() {
                       playSfx('pop');
                       setDifficulty(item.id);
                     }}
-                    className={`cursor-pointer rounded-2xl border-2 px-3.5 py-2 font-display text-sm font-bold transition ${
+                    className={`shrink-0 cursor-pointer rounded-2xl border-2 px-3 py-2 font-display text-xs font-bold transition sm:px-3.5 sm:text-sm ${
                       active
-                        ? 'border-sky-400 bg-sky-200 text-sky-950 shadow-sm'
+                        ? 'border-sky-400 bg-sky-200 text-sky-950 shadow-2xs'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-sky-50'
                     }`}
                   >
@@ -584,19 +594,20 @@ export function BarModelTrainer() {
         </div>
       </div>
 
-      {/* Clickable Problem Status Strip */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* 1-row swipeable Problem Status Strip */}
+      <div className="no-scrollbar flex w-full snap-x flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 py-1">
         {session.problems.map((problem, idx) => {
           const isDone = completedSet.has(problem.id);
           const isActive = idx === session.currentProblemIndex;
           return (
             <button
               key={problem.id}
+              ref={isActive ? activeProblemPillRef : null}
               type="button"
               onClick={() => handleJumpProblem(idx)}
               aria-label={`Soal ${idx + 1} (${isDone ? 'Sudah selesai' : 'Belum dijawab'})`}
               title={`${problem.title} — ${isDone ? 'Sudah selesai' : 'Belum dijawab'}`}
-              className={`inline-flex h-8 min-w-[2.25rem] cursor-pointer items-center justify-center gap-1 rounded-full border-2 px-2.5 font-display text-xs font-bold transition ${
+              className={`inline-flex h-8 min-w-[2.25rem] shrink-0 snap-center cursor-pointer items-center justify-center gap-1 rounded-full border-2 px-2.5 font-display text-xs font-bold transition ${
                 isDone
                   ? 'border-emerald-300 bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
                   : 'border-white bg-white/95 text-violet-900 hover:bg-violet-50'
@@ -620,7 +631,7 @@ export function BarModelTrainer() {
         key={currentProblem.id}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="clay-card space-y-4 rounded-[2.25rem] border-4 border-white bg-gradient-to-br from-white via-violet-50/40 to-sky-50/50 p-5 sm:p-7"
+        className="clay-card space-y-3.5 rounded-[2rem] border-2 border-violet-100 bg-gradient-to-br from-white via-violet-50/35 to-sky-50/40 p-4 sm:space-y-4 sm:rounded-[2.25rem] sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -801,13 +812,13 @@ export function BarModelTrainer() {
                   e.preventDefault();
                   handleSubmitChoiceOrInput(numericAnswer);
                 }}
-                className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center"
+                className="flex flex-col gap-1.5 pt-1 sm:flex-row sm:items-center sm:gap-2"
               >
                 <label
                   htmlFor="bar-model-numeric-input"
                   className="text-xs font-extrabold text-[#5c637a]"
                 >
-                  Atau ketik angka jawaban:
+                  Atau ketik angka:
                 </label>
                 <div className="flex flex-1 items-center gap-2">
                   <input
@@ -818,14 +829,14 @@ export function BarModelTrainer() {
                     value={numericAnswer}
                     onChange={(e) => setNumericAnswer(e.target.value)}
                     placeholder="Ketik angka..."
-                    className="h-11 w-full flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 font-display text-base font-bold text-[#2d3142] outline-none focus:border-violet-400 focus:bg-white"
+                    className="h-11 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-3.5 font-display text-base font-bold text-[#2d3142] outline-none focus:border-violet-400 focus:bg-white"
                   />
                   <TactileButton
                     type="submit"
                     variant="lavender"
                     sound="none"
                     disabled={!numericAnswer.trim()}
-                    className="h-11 shrink-0 px-5 text-sm"
+                    className="h-11 shrink-0 px-4 text-sm sm:px-5"
                   >
                     <Send className="h-4 w-4" />
                     Kirim

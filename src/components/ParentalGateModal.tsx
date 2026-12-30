@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -132,12 +133,13 @@ function ParentalGateDialog({
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9, y: 18 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.92, y: 12 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-      className="clay-card relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border-2 border-amber-200 bg-[#fffdf7] p-6"
+      initial={{ opacity: 0, y: 36, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 24, scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      className="clay-card pb-safe relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] rounded-b-none border-x-2 border-t-2 border-b-0 border-amber-200 bg-[#fffdf7] p-5 sm:rounded-[2rem] sm:border-2 sm:p-6"
     >
+      <div className="sheet-handle mx-auto mb-3 sm:hidden" aria-hidden="true" />
       <button
         type="button"
         onClick={onClose}
@@ -379,16 +381,20 @@ function ParentalGateDialog({
 }
 
 export function ParentalGateModal() {
-  const { isParentalOpen, parentalTarget, closeParental } = useApp();
+  const { hydrated, isParentalOpen, parentalTarget, closeParental } = useApp();
 
-  return (
+  if (!hydrated || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {isParentalOpen ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e2438]/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2438]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Pengaturan Orang Tua"
@@ -396,6 +402,7 @@ export function ParentalGateModal() {
           <ParentalGateDialog onClose={closeParental} target={parentalTarget} />
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

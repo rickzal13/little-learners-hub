@@ -321,32 +321,34 @@ export function AdminDashboard({
   return (
     <main className="storybook-bg dot-pattern min-h-dvh pb-14">
       {/* Header */}
-      <header className="pt-safe mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 pb-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <MainFokusLogo className="h-11 w-11" />
-          <div>
-            <h1 className="font-display text-xl font-bold text-[#2d3142]">
+      <header className="pt-safe px-safe mx-auto flex w-full max-w-5xl items-center justify-between gap-2 pb-4 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <MainFokusLogo className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
+          <div className="min-w-0">
+            <h1 className="font-display truncate text-lg font-bold text-[#2d3142] sm:text-xl">
               Admin MainFokus
             </h1>
-            <p className="text-xs font-bold text-[#5c637a]">{user.email}</p>
+            <p className="max-w-[165px] truncate text-[11px] font-bold text-[#5c637a] sm:max-w-none sm:text-xs">
+              {user.email}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-1.5 rounded-2xl border-2 border-white bg-white/95 px-3.5 font-display text-sm font-bold text-[#2d3142] shadow-sm hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-2xl border-2 border-white bg-white/95 px-3 font-display text-xs font-bold text-[#2d3142] shadow-xs hover:bg-slate-50 sm:px-3.5 sm:text-sm"
           >
             <Home className="h-4 w-4" />
-            Beranda
+            <span className="hidden min-[420px]:inline">Beranda</span>
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-rose-200 bg-rose-50 px-3.5 font-display text-sm font-bold text-rose-700 hover:bg-rose-100"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-rose-200 bg-rose-50 px-3 font-display text-xs font-bold text-rose-700 hover:bg-rose-100 sm:px-3.5 sm:text-sm"
           >
             <LogOut className="h-4 w-4" />
-            Keluar
+            <span>Keluar</span>
           </button>
         </div>
       </header>
@@ -692,7 +694,7 @@ export function AdminDashboard({
           </section>
         ) : (
           /* SECTION 2: DAFTAR KONTEN (LIBRARY + PAGINATION) */
-          <section className="clay-card rounded-[2.25rem] border-4 border-white bg-white/95 p-6 sm:p-8">
+          <section className="clay-card rounded-[2rem] border-2 border-white bg-white/95 p-4 sm:rounded-[2.25rem] sm:p-7">
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-display text-2xl font-bold text-[#2d3142]">
@@ -767,10 +769,10 @@ export function AdminDashboard({
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-base font-bold text-[#2d3142]">
+                        <p className="line-clamp-2 font-display text-sm leading-snug font-bold text-[#2d3142] sm:text-base">
                           {item.illustration} {item.title}
                         </p>
-                        <p className="truncate text-xs font-semibold text-[#5c637a]">
+                        <p className="line-clamp-1 text-xs font-semibold text-[#5c637a]">
                           {item.focus} · {item.questions.length} pertanyaan
                         </p>
                       </div>
@@ -781,7 +783,7 @@ export function AdminDashboard({
                             handleToggle('story', item.id, Boolean(item.isActive))
                           }
                           aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm hover:bg-slate-100"
+                          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-xs hover:bg-slate-100"
                         >
                           {item.isActive ? (
                             <Eye className="h-4 w-4 text-emerald-600" />
@@ -793,7 +795,7 @@ export function AdminDashboard({
                           type="button"
                           onClick={() => handleDelete('story', item.id)}
                           aria-label="Hapus cerita"
-                          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
+                          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-xs hover:bg-rose-50"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -879,10 +881,10 @@ export function AdminDashboard({
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-base font-bold text-[#2d3142]">
+                      <p className="line-clamp-2 font-display text-sm leading-snug font-bold text-[#2d3142] sm:text-base">
                         {item.illustration} {item.title}
                       </p>
-                      <p className="truncate text-xs font-semibold text-[#5c637a]">
+                      <p className="line-clamp-2 text-xs font-semibold text-[#5c637a]">
                         {BAR_MODEL_CATEGORIES.find((c) => c.id === item.category)
                           ?.label ?? item.category}{' '}
                         · Level {item.difficulty} · {item.steps.length} langkah ·
@@ -900,7 +902,7 @@ export function AdminDashboard({
                           )
                         }
                         aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm hover:bg-slate-100"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-xs hover:bg-slate-100"
                       >
                         {item.isActive ? (
                           <Eye className="h-4 w-4 text-emerald-600" />
@@ -912,7 +914,7 @@ export function AdminDashboard({
                         type="button"
                         onClick={() => handleDelete('bar-model', item.id)}
                         aria-label="Hapus soal bar model"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
+                        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-xs hover:bg-rose-50"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -923,45 +925,50 @@ export function AdminDashboard({
             )}
 
             {!loadingList && totalPages > 1 ? (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-slate-100 pt-4">
-                <p className="text-xs font-bold text-[#5c637a]">
+              <div className="mt-5 flex flex-col gap-3 border-t-2 border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-center text-xs font-bold text-[#5c637a] sm:text-left">
                   Menampilkan {startIdx + 1}–
                   {Math.min(startIdx + pageSize, activeTotal)} dari {activeTotal}{' '}
                   item · Halaman {safePage} / {totalPages}
                 </p>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-center gap-1.5 sm:justify-end">
                   <button
                     type="button"
                     disabled={safePage <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     aria-label="Halaman sebelumnya"
-                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     Prev
                   </button>
-                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                    (pageNum) => (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setPage(pageNum)}
-                        className={`h-9 min-w-[2.25rem] cursor-pointer rounded-xl px-2 font-display text-xs font-bold transition ${
-                          pageNum === safePage
-                            ? 'bg-[#2d3142] text-white shadow-xs'
-                            : 'border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    )
-                  )}
+                  <span className="inline-flex h-10 items-center rounded-xl bg-slate-100 px-3 font-display text-xs font-bold text-[#2d3142] sm:hidden">
+                    Hal {safePage} / {totalPages}
+                  </span>
+                  <div className="hidden items-center gap-1.5 sm:flex">
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                      (pageNum) => (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => setPage(pageNum)}
+                          className={`h-9 min-w-[2.25rem] cursor-pointer rounded-xl px-2 font-display text-xs font-bold transition ${
+                            pageNum === safePage
+                              ? 'bg-[#2d3142] text-white shadow-xs'
+                              : 'border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      )
+                    )}
+                  </div>
                   <button
                     type="button"
                     disabled={safePage >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     aria-label="Halaman berikutnya"
-                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 font-display text-xs font-bold text-[#2d3142] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
                   >
                     Next
                     <ChevronRight className="h-4 w-4" />

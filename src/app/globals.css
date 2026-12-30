@@ -62,19 +62,19 @@ h4,
   background-size: 24px 24px;
 }
 
-/* Claymorphism / soft 3D card surface */
+/* Claymorphism / soft 3D card surface (Calm Storybook Polish) */
 .clay-card {
   box-shadow:
-    0 14px 28px -10px rgba(45, 49, 66, 0.14),
-    0 6px 0 rgba(45, 49, 66, 0.07),
-    inset 0 2px 0 rgba(255, 255, 255, 0.85);
+    0 10px 24px -10px rgba(45, 49, 66, 0.12),
+    0 4px 0 rgba(45, 49, 66, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .clay-button {
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease;
 }
 .clay-button:active {
-  transform: translateY(4px) scale(0.98);
+  transform: translateY(3px) scale(0.98);
 }
 
 /* Safe area helpers for iPad / iPhone fullscreen PWA */
@@ -83,6 +83,17 @@ h4,
 }
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+.px-safe {
+  padding-left: max(env(safe-area-inset-left), 1rem);
+  padding-right: max(env(safe-area-inset-right), 1rem);
+}
+
+.sheet-handle {
+  width: 3rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: #e2e8f0;
 }
 
 /* Gentle floating motion for decorative clouds, stars, and bubbles */
@@ -128,6 +139,14 @@ h4,
 
 .animate-twinkle {
   animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-drift,
+  .animate-twinkle {
+    animation: none;
+  }
 }
 
 /* 3D Flip card helpers for Kakak Story Flashcard (Phase 3) */

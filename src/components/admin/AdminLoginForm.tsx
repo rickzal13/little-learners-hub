@@ -114,8 +114,8 @@ export function AdminLoginForm({
   };
 
   return (
-    <main className="storybook-bg dot-pattern flex min-h-dvh flex-col items-center justify-center p-4">
-      <div className="clay-card w-full max-w-md rounded-[2.25rem] border-4 border-white bg-white/95 p-7 sm:p-8">
+    <main className="storybook-bg dot-pattern px-safe flex min-h-dvh flex-col items-center justify-center py-6">
+      <div className="clay-card w-full max-w-md rounded-[2rem] border-2 border-white bg-white/95 p-5 sm:rounded-[2.25rem] sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <MainFokusLogo className="mb-3 h-14 w-14" />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 font-display text-xs font-bold text-amber-800">

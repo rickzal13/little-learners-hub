@@ -77,6 +77,13 @@ export function BarModelCanvas({
   const widths = computeRowWidths(problem.bars);
   const pendingIdentifySlots = getPendingIdentifySlots(problem, placedSlotIds);
   const isSolved = phase === 'problem-done' || phase === 'session-done';
+  const maxUnitsInAnyRow = Math.max(
+    1,
+    ...problem.bars.map((row) =>
+      row.segments.reduce((acc, seg) => acc + Math.max(1, seg.units ?? 1), 0)
+    )
+  );
+  const needsMinWidth = maxUnitsInAnyRow >= 4;
   const pendingSingleSegmentTotalValues = new Set<number>();
   for (const r of problem.bars) {
     if (
@@ -204,7 +211,7 @@ export function BarModelCanvas({
               {Array.from({ length: unitCount }).map((_, idx) => (
                 <div
                   key={`${segment.id}-u-${idx}`}
-                  className={`flex h-7 items-center justify-center rounded-lg border text-xs font-extrabold sm:h-8 ${
+                  className={`flex h-7 min-w-[2rem] items-center justify-center rounded-lg border text-[11px] font-extrabold sm:h-8 sm:text-xs ${
                     showPendingPlaceholder
                       ? 'border-dashed border-amber-400 bg-white/80 text-amber-800'
                       : showActiveUnknownTarget
@@ -401,43 +408,52 @@ export function BarModelCanvas({
   };
 
   return (
-    <div className="rounded-[2rem] border-3 border-violet-100 bg-white/95 p-4 shadow-inner sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="rounded-[1.75rem] border-2 border-violet-100 bg-white/95 p-3.5 shadow-inner sm:rounded-[2rem] sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 font-display text-xs font-bold text-violet-800">
           🧱 Diagram Bar Model
         </span>
-        <span className="text-xs font-bold text-[#5c637a]">
-          Satuan: {problem.unit}
-        </span>
+        <div className="flex items-center gap-2">
+          {needsMinWidth ? (
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 sm:hidden">
+              Geser diagram ↔
+            </span>
+          ) : null}
+          <span className="text-xs font-bold text-[#5c637a]">
+            Satuan: {problem.unit}
+          </span>
+        </div>
       </div>
 
-      <div className="space-y-4">
-        {problem.bars.map((row, rowIndex) => {
-          const rowWidthPct = rowTotalsWidthPct[rowIndex] ?? 100;
-          return (
-            <div key={row.id} className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-bold text-[#2d3142]">
-                  {row.rowLabel}
-                </span>
-              </div>
-
-              <div className="w-full rounded-2xl bg-slate-50/90 p-2">
-                <div
-                  style={{ width: `${rowWidthPct}%` }}
-                  className="flex items-stretch gap-1.5 transition-all duration-300"
-                >
-                  {row.segments.map((seg) =>
-                    renderSegment(seg, row, rowWidthPct)
-                  )}
+      <div className="no-scrollbar overflow-x-auto pb-1">
+        <div className={needsMinWidth ? 'min-w-[360px] space-y-4 sm:min-w-0' : 'space-y-4'}>
+          {problem.bars.map((row, rowIndex) => {
+            const rowWidthPct = rowTotalsWidthPct[rowIndex] ?? 100;
+            return (
+              <div key={row.id} className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-bold text-[#2d3142]">
+                    {row.rowLabel}
+                  </span>
                 </div>
-                {renderRowTotalBracket(row, rowWidthPct)}
-              </div>
-            </div>
-          );
-        })}
 
-        {renderDifferenceCallout()}
+                <div className="w-full rounded-2xl bg-slate-50/90 p-2">
+                  <div
+                    style={{ width: `${rowWidthPct}%` }}
+                    className="flex items-stretch gap-1.5 transition-all duration-300"
+                  >
+                    {row.segments.map((seg) =>
+                      renderSegment(seg, row, rowWidthPct)
+                    )}
+                  </div>
+                  {renderRowTotalBracket(row, rowWidthPct)}
+                </div>
+              </div>
+            );
+          })}
+
+          {renderDifferenceCallout()}
+        </div>
       </div>
     </div>
   );

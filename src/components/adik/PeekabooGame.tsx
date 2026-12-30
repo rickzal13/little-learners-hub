@@ -126,17 +126,17 @@ export function PeekabooGame() {
   const pool = animals.length > 0 ? animals : FALLBACK_ANIMALS;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-5 px-4 py-4 sm:px-6">
+    <div className="px-safe pb-safe mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-3 py-2 sm:gap-5 sm:px-6 sm:py-4">
       {/* Gentle status badge */}
-      <div className="clay-card inline-flex items-center gap-2 rounded-full border-2 border-white bg-white/95 px-5 py-2.5 font-display text-base font-bold text-emerald-950 sm:text-lg">
-        <Sparkles className="h-5 w-5 text-amber-500" />
+      <div className="clay-card inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-white bg-white/95 px-4 py-2 font-display text-sm font-bold text-emerald-950 sm:px-5 sm:py-2.5 sm:text-lg">
+        <Sparkles className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
         {peekCount === 0
           ? 'Ketuk untuk bermain Cilukba!'
           : `${peekCount} kali ketemu teman lucu!`}
       </div>
 
-      {/* 2x2 giant hiding spots (each >= 140px tall) */}
-      <div className="grid w-full max-w-2xl grid-cols-2 gap-4 sm:gap-6">
+      {/* 2x2 giant hiding spots (fits 100dvh on mobile & tablet) */}
+      <div className="grid min-h-0 w-full max-w-2xl flex-1 grid-cols-2 grid-rows-2 gap-3 sm:max-h-[500px] sm:gap-5">
         {HIDING_SPOTS.map((spot, idx) => {
           const isOpen = revealed[idx];
           const animal = pool[animalIndices[idx] % pool.length];
@@ -147,7 +147,7 @@ export function PeekabooGame() {
               key={spot.id}
               type="button"
               onClick={() => handleToggleSpot(idx)}
-              whileHover={{ y: -4, scale: 1.02 }}
+              whileHover={{ y: -3, scale: 1.015 }}
               whileTap={{ scale: 0.94 }}
               transition={{ type: 'spring', stiffness: 360, damping: 20 }}
               aria-label={
@@ -155,7 +155,7 @@ export function PeekabooGame() {
                   ? `${animal.label}, ketuk untuk sembunyi`
                   : `Buka ${spot.label}`
               }
-              className={`clay-card relative flex min-h-[175px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2.5rem] border-4 border-white border-b-[12px] bg-gradient-to-br p-5 text-center select-none sm:min-h-[225px] ${
+              className={`clay-card relative flex min-h-[150px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[2rem] border-2 border-white border-b-[6px] bg-gradient-to-br p-4 text-center select-none sm:rounded-[2.25rem] sm:border-b-[8px] sm:p-5 ${
                 isOpen ? spot.revealBg : spot.coverBg
               }`}
             >
@@ -230,7 +230,7 @@ export function PeekabooGame() {
         })}
       </div>
 
-      <p className="pb-safe text-center font-display text-sm font-bold text-emerald-900/70">
+      <p className="shrink-0 text-center font-display text-xs font-bold text-emerald-900/70 sm:text-sm">
         Setiap dibuka lagi, bisa muncul hewan yang berbeda! 🐾
       </p>
     </div>

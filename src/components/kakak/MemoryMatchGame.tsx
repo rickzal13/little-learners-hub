@@ -327,53 +327,53 @@ export function MemoryMatchGame() {
 
   const gridCols =
     totalCards === 6
-      ? 'grid-cols-3 max-w-lg'
+      ? 'grid-cols-3 max-w-sm sm:max-w-md'
       : totalCards === 8
-        ? 'grid-cols-4 max-w-xl'
-        : 'grid-cols-3 sm:grid-cols-4 max-w-2xl';
+        ? 'grid-cols-4 max-w-md sm:max-w-lg'
+        : 'grid-cols-3 sm:grid-cols-4 max-w-sm sm:max-w-xl';
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-5 px-4 py-6">
+    <div className="px-safe pb-safe mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-3.5 py-3 sm:gap-5 sm:py-5">
       {gameMode === 'vs' ? (
-        <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+        <div className="grid w-full max-w-lg grid-cols-2 gap-2.5 sm:gap-3">
           <div
-            className={`clay-card flex items-center justify-between rounded-2xl border-4 px-4 py-2.5 font-display transition ${
+            className={`clay-card flex items-center justify-between rounded-2xl border-2 px-3.5 py-2 font-display transition sm:px-4 sm:py-2.5 ${
               turn === 'kakak'
-                ? 'scale-[1.03] border-sky-400 bg-sky-100 text-sky-950'
-                : 'border-white bg-white/80 text-slate-500'
+                ? 'scale-[1.02] border-sky-400 bg-sky-100 text-sky-950'
+                : 'border-white bg-white/85 text-slate-500'
             }`}
           >
-            <span className="text-sm font-bold sm:text-base">
+            <span className="truncate text-xs font-bold sm:text-base">
               🚀 Kakak {turn === 'kakak' ? '• Giliran' : ''}
             </span>
-            <span className="text-xl font-bold">{kakakScore}</span>
+            <span className="text-lg font-bold sm:text-xl">{kakakScore}</span>
           </div>
           <div
-            className={`clay-card flex items-center justify-between rounded-2xl border-4 px-4 py-2.5 font-display transition ${
+            className={`clay-card flex items-center justify-between rounded-2xl border-2 px-3.5 py-2 font-display transition sm:px-4 sm:py-2.5 ${
               turn === 'tamu'
-                ? 'scale-[1.03] border-orange-400 bg-orange-100 text-orange-950'
-                : 'border-white bg-white/80 text-slate-500'
+                ? 'scale-[1.02] border-orange-400 bg-orange-100 text-orange-950'
+                : 'border-white bg-white/85 text-slate-500'
             }`}
           >
-            <span className="text-sm font-bold sm:text-base">
+            <span className="truncate text-xs font-bold sm:text-base">
               🤝 Tamu {turn === 'tamu' ? '• Giliran' : ''}
             </span>
-            <span className="text-xl font-bold">{tamuScore}</span>
+            <span className="text-lg font-bold sm:text-xl">{tamuScore}</span>
           </div>
         </div>
       ) : (
-        <div className="clay-card flex w-full max-w-lg items-center justify-between rounded-3xl border-2 border-white bg-white/95 px-5 py-3 font-display text-sm font-bold text-violet-950 sm:text-base">
+        <div className="clay-card flex w-full max-w-lg items-center justify-between rounded-2xl border-2 border-violet-100 bg-white/95 px-4 py-2.5 font-display text-xs font-bold text-violet-950 sm:rounded-3xl sm:px-5 sm:py-3 sm:text-base">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-violet-500" />
             Pasangan: {matchedPairIds.length} / {deck.length / 2}
           </span>
-          <span className="rounded-full bg-violet-100 px-3 py-1 text-violet-800">
+          <span className="rounded-full bg-violet-100 px-3 py-0.5 text-violet-800 sm:py-1">
             Langkah: {moves}
           </span>
         </div>
       )}
 
-      <div className={`grid w-full gap-3 sm:gap-4 ${gridCols}`}>
+      <div className={`grid w-full gap-2 sm:gap-3.5 ${gridCols}`}>
         {deck.map((card) => {
           const isMatched = matchedPairIds.includes(card.pairId);
           const isFlipped = isMatched || flippedIds.includes(card.uid);
@@ -383,7 +383,7 @@ export function MemoryMatchGame() {
               key={card.uid}
               type="button"
               onClick={() => handleCardClick(card)}
-              className="perspective-1200 aspect-[3/4] cursor-pointer focus:outline-none sm:aspect-square"
+              className="perspective-1200 aspect-square cursor-pointer focus:outline-none"
             >
               <motion.div
                 animate={{ rotateY: isFlipped ? 180 : 0 }}
@@ -391,13 +391,13 @@ export function MemoryMatchGame() {
                 className="preserve-3d relative h-full w-full"
               >
                 {/* Face down */}
-                <div className="backface-hidden clay-card absolute inset-0 flex items-center justify-center rounded-3xl border-4 border-white border-b-[8px] border-b-violet-400 bg-gradient-to-br from-violet-200 via-purple-200 to-pink-200 text-4xl font-bold text-white shadow-sm">
+                <div className="backface-hidden clay-card absolute inset-0 flex items-center justify-center rounded-2xl border-2 border-white border-b-[5px] border-b-violet-400 bg-gradient-to-br from-violet-200 via-purple-200 to-pink-200 text-3xl font-bold text-white shadow-xs sm:rounded-3xl sm:border-b-[6px] sm:text-4xl">
                   ⭐
                 </div>
 
                 {/* Face up */}
                 <div
-                  className={`backface-hidden rotate-y-180 clay-card absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-4 border-b-[8px] p-2 text-center ${
+                  className={`backface-hidden rotate-y-180 clay-card absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 border-b-[5px] p-1.5 text-center sm:rounded-3xl sm:border-b-[6px] sm:p-2 ${
                     isMatched
                       ? 'border-emerald-300 border-b-emerald-500 bg-emerald-50'
                       : 'border-white border-b-sky-300 bg-white'
@@ -405,21 +405,21 @@ export function MemoryMatchGame() {
                 >
                   {card.kind === 'emoji' ? (
                     <>
-                      <span className="text-4xl sm:text-5xl">
+                      <span className="text-3xl sm:text-5xl">
                         {card.display}
                       </span>
                       {card.sublabel ? (
-                        <span className="mt-1 text-xs font-extrabold text-slate-600">
+                        <span className="mt-0.5 truncate text-[10px] font-extrabold text-slate-600 sm:mt-1 sm:text-xs">
                           {card.sublabel}
                         </span>
                       ) : null}
                     </>
                   ) : (
                     <span
-                      className={`font-display font-bold ${
+                      className={`font-display leading-tight font-bold ${
                         card.kind === 'equation'
-                          ? 'text-2xl text-indigo-900 sm:text-3xl'
-                          : 'text-4xl text-pink-600 sm:text-5xl'
+                          ? 'text-lg text-indigo-900 sm:text-2xl md:text-3xl'
+                          : 'text-2xl text-pink-600 sm:text-4xl md:text-5xl'
                       }`}
                     >
                       {card.display}

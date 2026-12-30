@@ -9,7 +9,7 @@ export function StorybookDecorations() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 overflow-hidden opacity-45 sm:opacity-70"
     >
       {/* Top-left fluffy cloud */}
       <svg
@@ -75,9 +75,9 @@ export function StorybookDecorations() {
       </motion.svg>
 
       {/* Subtle pastel bubbles */}
-      <div className="animate-float-slow absolute bottom-20 left-[28%] h-8 w-8 rounded-full border-2 border-white/80 bg-sky-200/35" />
+      <div className="animate-float-slow absolute bottom-20 left-[28%] hidden h-8 w-8 rounded-full border-2 border-white/80 bg-sky-200/35 sm:block" />
       <div
-        className="animate-float-drift absolute top-1/3 right-[8%] h-10 w-10 rounded-full border-2 border-white/80 bg-yellow-200/35"
+        className="animate-float-drift absolute top-1/3 right-[8%] hidden h-10 w-10 rounded-full border-2 border-white/80 bg-yellow-200/35 sm:block"
         style={{ animationDelay: '1.6s' }}
       />
     </div>
@@ -153,7 +153,7 @@ export function KakakHeroBadge() {
   return (
     <svg
       viewBox="0 0 180 140"
-      className="h-32 w-44 drop-shadow-md sm:h-36 sm:w-48"
+      className="h-24 w-32 drop-shadow-md sm:h-32 sm:w-44 lg:h-36 lg:w-48"
       fill="none"
       aria-hidden="true"
     >
@@ -222,7 +222,7 @@ export function AdikHeroBadge() {
   return (
     <svg
       viewBox="0 0 180 140"
-      className="h-32 w-44 drop-shadow-md sm:h-36 sm:w-48"
+      className="h-24 w-32 drop-shadow-md sm:h-32 sm:w-44 lg:h-36 lg:w-48"
       fill="none"
       aria-hidden="true"
     >

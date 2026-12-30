@@ -69,29 +69,29 @@ const ADIK_ACTIVITIES = [
 
 export default function AdikDashboardPage() {
   return (
-    <main className="storybook-bg dot-pattern relative flex min-h-dvh flex-col overflow-x-hidden">
+    <main className="storybook-bg dot-pattern relative flex h-dvh flex-col overflow-hidden">
       <StorybookDecorations />
       <MinimalHeader title="Ruang Adik" tone="peach" />
 
-      <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 px-4 py-5 sm:px-6">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-orange-200 bg-white/90 px-4 py-1.5 font-display text-sm font-bold text-orange-700 shadow-sm">
-            <Baby className="h-4 w-4 text-orange-500" />
+      <section className="px-safe relative z-10 mx-auto flex w-full max-w-4xl flex-1 min-h-0 flex-col justify-center gap-3 py-3 sm:gap-5 sm:px-6 sm:py-5">
+        <div className="flex flex-col items-center gap-1.5 text-center sm:gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white/95 px-3 py-1 font-display text-xs font-bold text-orange-700 shadow-xs sm:px-4 sm:py-1.5 sm:text-sm">
+            <Baby className="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4" />
             Toddler · Sentuh &amp; Bunyi
           </span>
-          <h1 className="font-display text-3xl font-bold text-orange-950 sm:text-5xl">
+          <h1 className="font-display text-2xl font-bold text-orange-950 sm:text-4xl lg:text-5xl">
             Halo Adik! Mau main apa?
           </h1>
         </div>
 
-        {/* Balanced 2x2 grid of giant tactile toddler cards */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:gap-6">
+        {/* Balanced 2x2 grid on both mobile & tablet so all 4 activities fit 1 screen */}
+        <div className="grid w-full grid-cols-2 gap-3 sm:gap-5">
           {ADIK_ACTIVITIES.map((item, idx) => {
             const Icon = item.icon;
             return (
               <motion.div
                 key={item.href}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   type: 'spring',
@@ -99,28 +99,28 @@ export default function AdikDashboardPage() {
                   damping: 22,
                   delay: idx * 0.05,
                 }}
-                whileHover={{ y: -6, scale: 1.015 }}
-                whileTap={{ y: 4, scale: 0.98 }}
+                whileHover={{ y: -4, scale: 1.015 }}
+                whileTap={{ y: 3, scale: 0.97 }}
               >
                 <Link
                   href={item.href}
                   onClick={() => playSfx(item.sfx)}
-                  className={`clay-card flex h-full min-h-[220px] flex-col items-center justify-between gap-4 rounded-[2.5rem] border-4 border-white border-b-[12px] bg-gradient-to-br p-7 text-center ${item.cardClass}`}
+                  className={`clay-card flex h-full min-h-[168px] flex-col items-center justify-center gap-2.5 rounded-[1.75rem] border-2 border-white border-b-[6px] bg-gradient-to-br p-4 text-center sm:min-h-[220px] sm:gap-4 sm:rounded-[2.25rem] sm:border-b-[8px] sm:p-6 ${item.cardClass}`}
                 >
-                  <div className="relative flex h-24 w-24 items-center justify-center rounded-[2rem] bg-white/90 text-6xl shadow-sm">
+                  <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white/95 text-4xl shadow-xs sm:h-24 sm:w-24 sm:rounded-[2rem] sm:text-6xl">
                     {item.emoji}
                     {item.sparkle ? (
-                      <Sparkles className="absolute -top-2 -right-2 h-7 w-7 text-pink-400" />
+                      <Sparkles className="absolute -top-1.5 -right-1.5 h-5 w-5 text-pink-400 sm:-top-2 sm:-right-2 sm:h-7 sm:w-7" />
                     ) : null}
                   </div>
                   <div>
-                    <h2 className="font-display text-2xl font-bold sm:text-3xl">
+                    <h2 className="font-display text-base leading-tight font-bold sm:text-2xl lg:text-3xl">
                       {item.title}
                     </h2>
                     <p
-                      className={`mt-1.5 inline-flex items-center justify-center gap-2 text-sm font-bold sm:text-base ${item.subClass}`}
+                      className={`mt-1 inline-flex items-center justify-center gap-1 text-[11px] leading-snug font-bold sm:mt-1.5 sm:gap-1.5 sm:text-sm ${item.subClass}`}
                     >
-                      <Icon className={`h-5 w-5 shrink-0 ${item.iconColor}`} />
+                      <Icon className={`hidden h-4 w-4 shrink-0 sm:inline ${item.iconColor}`} />
                       {item.subtitle}
                     </p>
                   </div>

@@ -39,10 +39,10 @@ export function BubblePopGame() {
   useEffect(() => {
     const spawnBubble = () => {
       const id = nextIdRef.current++;
-      const size = 104 + Math.floor(Math.random() * 44); // Always >= 100px touch target
+      const size = 96 + Math.floor(Math.random() * 44); // Comfortable toddler target
       const bubble: Bubble = {
         id,
-        xPercent: 10 + Math.random() * 76,
+        xPercent: 12 + Math.random() * 72,
         size,
         duration: 7.5 + Math.random() * 4.5,
         colorClass:
@@ -89,7 +89,7 @@ export function BubblePopGame() {
   };
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden bg-gradient-to-b from-sky-200/70 via-cyan-50/70 to-emerald-100/70">
+    <div className="relative flex min-h-0 flex-1 touch-none flex-col overflow-hidden bg-gradient-to-b from-sky-200/70 via-cyan-50/70 to-emerald-100/70 select-none">
       {/* Gentle top badge */}
       <div className="pointer-events-none relative z-20 flex justify-center pt-3">
         <span className="clay-card inline-flex items-center gap-2 rounded-full border-2 border-white bg-white/90 px-5 py-2 font-display text-lg font-bold text-sky-900">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpenCheck,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { useApp } from '@/components/AppProvider';
 import type { BarModelProblem } from '@/lib/types';
 
 interface ParentBarModelGuideProps {
@@ -62,32 +64,38 @@ export function ParentBarModelGuide({
   onClose,
   activeProblem,
 }: ParentBarModelGuideProps) {
+  const { hydrated } = useApp();
   const [tipExpanded, setTipExpanded] = useState(true);
 
-  return (
+  if (!hydrated || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2438]/55 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e2438]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Panduan Orang Tua Singapore Math Bar Model"
         >
           <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.96 }}
+            initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="clay-card relative max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-[2.25rem] border-4 border-white bg-[#fffdf7] p-5 sm:p-7"
+            exit={{ opacity: 0, y: 24, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            className="clay-card pb-safe relative max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-t-[2rem] rounded-b-none border-x-2 border-t-2 border-b-0 border-white bg-[#fffdf7] p-5 sm:rounded-[2.25rem] sm:border-2 sm:p-7"
           >
+            <div className="sheet-handle mx-auto mb-3 sm:hidden" aria-hidden="true" />
             <button
               type="button"
               onClick={onClose}
               aria-label="Tutup panduan orang tua"
-              className="sticky top-0 float-right flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+              className="sticky top-0 float-right flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 sm:h-11 sm:w-11"
             >
               <X className="h-5 w-5" />
             </button>
@@ -313,6 +321,7 @@ export function ParentBarModelGuide({
           </motion.div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
