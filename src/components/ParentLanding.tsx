@@ -22,6 +22,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { HOME_GUIDE_TIPS } from '@/data/mascotGuide';
+import { formatStars } from '@/lib/storage';
 import type { ProfileMode, RestTimerOption } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
@@ -100,12 +102,12 @@ export function ParentLanding() {
                 playSfx('chime');
                 setStarDetailOpen(true);
               }}
-              aria-label={`Lihat detail ${stars} bintang dan soal selesai`}
+              aria-label={`Lihat detail ${formatStars(stars)} bintang dan soal selesai`}
               title="Lihat Detail Soal Selesai, Stiker & Reset"
               className="font-display inline-flex h-11 cursor-pointer items-center gap-1 rounded-2xl border-2 border-amber-300 border-b-[3px] border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-2.5 text-sm font-bold text-amber-950 shadow-xs transition hover:brightness-105 active:translate-y-0.5 sm:h-12 sm:gap-1.5 sm:px-3.5"
             >
               <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-              <span>{stars}</span>
+              <span>{formatStars(stars)}</span>
               <span className="hidden text-xs font-extrabold text-amber-800 sm:inline">
                 · Detail
               </span>
@@ -211,7 +213,7 @@ export function ParentLanding() {
             {hydrated && stars > 0 ? (
               <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 font-display text-xs font-bold text-amber-900 shadow-xs sm:top-6 sm:right-6 sm:px-3 sm:text-sm">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500 sm:h-4 sm:w-4" />
-                {stars}
+                {formatStars(stars)}
               </span>
             ) : null}
 
@@ -352,7 +354,8 @@ export function ParentLanding() {
 
           <MascotCompanion
             size="sm"
-            message="Halo! Ketuk aku kalau mau menyapa 😊"
+            tips={HOME_GUIDE_TIPS}
+            message="Ketuk aku untuk lihat fungsi tiap game! 😊"
           />
         </div>
       </section>

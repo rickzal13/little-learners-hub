@@ -23,6 +23,7 @@ import { MascotCompanion } from '@/components/MascotCompanion';
 import { StickerDrawer } from '@/components/StickerDrawer';
 import { TactileButton } from '@/components/TactileButton';
 import { STATIC_BAR_MODEL_PROBLEMS } from '@/data/barModelProblems';
+import { BAR_MODEL_GUIDE_TIPS } from '@/data/mascotGuide';
 import {
   BAR_MODEL_STARS_PER_PROBLEM,
   createBarModelSession,
@@ -498,7 +499,8 @@ export function BarModelTrainer() {
         <div className="flex justify-center">
           <MascotCompanion
             size="sm"
-            message="Buka Panduan Orang Tua kapan saja untuk mendampingi si kecil!"
+            tips={BAR_MODEL_GUIDE_TIPS}
+            message="Ketuk aku untuk cara main Bar Model! 💡"
           />
         </div>
 

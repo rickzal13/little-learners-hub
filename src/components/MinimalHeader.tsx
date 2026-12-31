@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Clock, Lock, Star, Volume2, VolumeX } from 'lucide-react';
-import { formatRemainingTime } from '@/lib/storage';
+import { formatRemainingTime, formatStars } from '@/lib/storage';
 import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
 import { StickerDrawer } from './StickerDrawer';
@@ -80,7 +80,7 @@ export function MinimalHeader({
               className="font-display inline-flex h-11 cursor-pointer items-center gap-1 rounded-2xl border-2 border-amber-300 border-b-[3px] border-b-amber-400 bg-gradient-to-b from-yellow-100 to-amber-200 px-2.5 text-sm font-bold text-amber-950 shadow-xs transition hover:brightness-105 active:translate-y-0.5 sm:h-12 sm:gap-1.5 sm:px-3.5 sm:text-base"
             >
               <Star className="h-4 w-4 fill-amber-400 text-amber-500 sm:h-5 sm:w-5" />
-              <span>{safeStars}</span>
+              <span>{formatStars(safeStars)}</span>
             </button>
           ) : null}
 

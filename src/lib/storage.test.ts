@@ -4,13 +4,17 @@ import {
   STORAGE_KEYS,
   createRestTimerState,
   formatRemainingTime,
+  formatStars,
   isValidRestTimerOption,
   readCompletedBarModels,
   readCompletedStories,
   readStarHistory,
+  readStars,
+  roundStars,
   writeCompletedBarModels,
   writeCompletedStories,
   writeStarHistory,
+  writeStars,
 } from './storage';
 import type { StarActivityEntry } from './types';
 
@@ -131,5 +135,36 @@ describe('storage helpers', () => {
 
     expect(writeStarHistory([])).toEqual([]);
     expect(readStarHistory()).toEqual([]);
+  });
+
+  it('rounds and formats tenth-star rewards accurately (10 x 0.1 = 1)', () => {
+    installMockLocalStorage();
+
+    expect(roundStars(0.1 + 0.2)).toBe(0.3);
+    expect(formatStars(0)).toBe('0');
+    expect(formatStars(0.1)).toBe('0.1');
+    expect(formatStars(0.30000000000000004)).toBe('0.3');
+    expect(formatStars(1)).toBe('1');
+    expect(formatStars(1.0)).toBe('1');
+    expect(formatStars(2.5)).toBe('2.5');
+
+    let total = 0;
+    for (let i = 0; i < 10; i += 1) {
+      total = writeStars(roundStars(total + 0.1));
+    }
+    expect(total).toBe(1);
+    expect(readStars()).toBe(1);
+
+    const decimalEntry: StarActivityEntry = {
+      id: 'mem-1',
+      kind: 'memory',
+      title: 'Kartu Kembar',
+      topic: 'Mode Gambar · 6 Kartu · Solo',
+      emoji: '🃏',
+      stars: 0.1,
+      completedAt: '2026-12-31T07:00:00.000Z',
+    };
+    expect(writeStarHistory([decimalEntry])).toEqual([decimalEntry]);
+    expect(readStarHistory()[0]?.stars).toBe(0.1);
   });
 });

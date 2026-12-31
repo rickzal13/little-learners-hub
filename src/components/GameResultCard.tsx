@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
-import { Home, RotateCcw, Star, Trophy } from 'lucide-react';
+import { Home, RotateCcw, SlidersHorizontal, Star, Trophy } from 'lucide-react';
+import { formatStars } from '@/lib/storage';
 import type { GameResultSummary } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
 import { MascotCompanion } from './MascotCompanion';
@@ -14,6 +15,8 @@ interface GameResultCardProps {
   result: GameResultSummary;
   onPlayAgain: () => void;
   playAgainLabel?: string;
+  onChangeSetup?: () => void;
+  changeSetupLabel?: string;
   backHref?: string;
   backLabel?: string;
 }
@@ -22,6 +25,8 @@ export function GameResultCard({
   result,
   onPlayAgain,
   playAgainLabel = 'Main Lagi',
+  onChangeSetup,
+  changeSetupLabel = 'Ganti Grid / Mode',
   backHref = '/kakak',
   backLabel = 'Menu Kakak',
 }: GameResultCardProps) {
@@ -102,7 +107,7 @@ export function GameResultCard({
           className="inline-flex items-center gap-2 rounded-full border-2 border-amber-300 bg-gradient-to-r from-yellow-100 to-amber-200 px-5 py-2 font-display text-lg font-bold text-amber-950 shadow-sm"
         >
           <Star className="h-6 w-6 fill-amber-400 text-amber-500" />
-          +{result.starsEarned} Bintang Emas!
+          +{formatStars(result.starsEarned)} Bintang Emas!
         </motion.div>
       ) : null}
 
@@ -112,23 +117,39 @@ export function GameResultCard({
         message="Mau main satu ronde lagi?"
       />
 
-      <div className="flex w-full flex-col gap-3 sm:flex-row">
-        <TactileButton
-          variant="mint"
-          onClick={onPlayAgain}
-          className="flex-1"
-        >
-          <RotateCcw className="h-5 w-5" />
-          {playAgainLabel}
-        </TactileButton>
-        <Link
-          href={backHref}
-          onClick={() => playSfx('pop')}
-          className="font-display inline-flex flex-1 items-center justify-center gap-2 rounded-3xl border-2 border-slate-200 border-b-[6px] border-b-slate-300 bg-white px-5 py-3 font-semibold text-[#2d3142] shadow-md transition hover:bg-slate-50 active:translate-y-1"
-        >
-          <Home className="h-5 w-5" />
-          {backLabel}
-        </Link>
+      <div className="flex w-full flex-col gap-2.5">
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+          <TactileButton
+            variant="mint"
+            onClick={onPlayAgain}
+            className="flex-1"
+          >
+            <RotateCcw className="h-5 w-5" />
+            {playAgainLabel}
+          </TactileButton>
+          <Link
+            href={backHref}
+            onClick={() => playSfx('pop')}
+            className="font-display inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-3xl border-2 border-slate-200 border-b-[4px] border-b-slate-300 bg-white px-5 py-3 font-semibold text-[#2d3142] shadow-sm transition hover:bg-slate-50 active:translate-y-0.5 sm:border-b-[5px]"
+          >
+            <Home className="h-5 w-5" />
+            {backLabel}
+          </Link>
+        </div>
+
+        {onChangeSetup ? (
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('pop');
+              onChangeSetup();
+            }}
+            className="font-display inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-bold text-violet-900 transition hover:bg-violet-100"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-violet-600" />
+            {changeSetupLabel}
+          </button>
+        ) : null}
       </div>
     </motion.div>
   );

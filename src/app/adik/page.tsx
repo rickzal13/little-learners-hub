@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { MascotCompanion } from '@/components/MascotCompanion';
+import { ADIK_GUIDE_TIPS } from '@/data/mascotGuide';
 import { MinimalHeader } from '@/components/MinimalHeader';
 import { StorybookDecorations } from '@/components/StorybookDecorations';
 import { playSfx } from '@/utils/sound';
@@ -133,7 +134,8 @@ export default function AdikDashboardPage() {
         <div className="pb-safe flex justify-center">
           <MascotCompanion
             size="sm"
-            message="Yuk ketuk gambarnya bersama Adik! 🎈"
+            tips={ADIK_GUIDE_TIPS}
+            message="Ketuk aku untuk info mainan Adik! 🎈"
           />
         </div>
       </section>

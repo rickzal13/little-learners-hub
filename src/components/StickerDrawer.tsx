@@ -15,6 +15,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { formatStars, roundStars } from '@/lib/storage';
 import { STICKER_COLLECTION, getStickerProgress } from '@/lib/stickers';
 import type { StarActivityEntry, StarActivityKind } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
@@ -165,7 +166,7 @@ function StickerDrawerContent({
       <div className="mb-4 pr-12">
         <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-1 font-display text-xs font-bold text-amber-800">
           <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-          {totalStars} Bintang · {progress.unlocked}/{progress.total} Stiker
+          {formatStars(totalStars)} Bintang · {progress.unlocked}/{progress.total} Stiker
         </div>
         <h2 className="font-display mt-2 text-2xl font-bold text-[#2d3142] sm:text-3xl">
           {activeTab === 'history'
@@ -176,7 +177,7 @@ function StickerDrawerContent({
           {activeTab === 'history'
             ? 'Daftar soal dan permainan yang sudah diselesaikan untuk meraih bintang.'
             : progress.next
-              ? `Kumpulkan ${progress.next.requiredStars - totalStars} bintang lagi untuk membuka "${progress.next.name}"!`
+              ? `Kumpulkan ${formatStars(roundStars(progress.next.requiredStars - totalStars))} bintang lagi untuk membuka "${progress.next.name}"!`
               : 'Luar biasa! Semua stiker sudah berhasil kamu kumpulkan! 🎉'}
         </p>
       </div>
@@ -291,7 +292,7 @@ function StickerDrawerContent({
                         </div>
 
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 font-display text-xs font-bold text-amber-950">
-                          +{entry.stars}
+                          +{formatStars(entry.stars)}
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                         </span>
                       </div>
@@ -310,7 +311,7 @@ function StickerDrawerContent({
             <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-amber-200 bg-amber-50/70 px-5 py-7 text-center">
               <CheckCircle2 className="h-8 w-8 text-amber-500" />
               <p className="font-display text-base font-bold text-amber-950">
-                Bintang sebelumnya sudah tersimpan ({totalStars} ⭐)
+                Bintang sebelumnya sudah tersimpan ({formatStars(totalStars)} ⭐)
               </p>
               <p className="max-w-md text-xs font-semibold text-amber-900/80 sm:text-sm">
                 Catatan detail otomatis mulai direkam dari sekarang. Setiap
@@ -386,8 +387,9 @@ function StickerDrawerContent({
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
         <p>
           Info Bintang: Cerita (+1 ⭐) &amp; Bar Model (+2 ⭐) memberi bintang
-          1× untuk tiap soal baru agar tidak ganda saat diulang. Game latihan
-          acak memberi bintang setiap ronde selesai.
+          1× untuk tiap soal baru. Cari yang Berbeda (+0.1 ⭐ / soal) &amp;
+          Kartu Kembar (+0.1 ⭐ / papan) terkumpul menjadi 1 ⭐ setiap 10×
+          selesai. Space Math memberi +1 ⭐ per ronde.
         </p>
       </div>
 

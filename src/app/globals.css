@@ -149,13 +149,16 @@ h4,
   }
 }
 
-/* 3D Flip card helpers for Kakak Story Flashcard (Phase 3) */
+/* 3D Flip card helpers for Kakak Story Flashcard & Memory Match */
 .perspective-1200 {
   perspective: 1200px;
+  -webkit-perspective: 1200px;
 }
 
 .preserve-3d {
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .backface-hidden {
@@ -164,7 +167,8 @@ h4,
 }
 
 .rotate-y-180 {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
+  -webkit-transform: rotateY(180deg) translateZ(1px);
 }
 
 /* Hide scrollbars nicely */

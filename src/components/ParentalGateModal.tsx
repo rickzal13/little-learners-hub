@@ -14,7 +14,7 @@ import {
   TimerOff,
   X,
 } from 'lucide-react';
-import { formatRemainingTime } from '@/lib/storage';
+import { formatRemainingTime, formatStars } from '@/lib/storage';
 import type { RestTimerOption } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
@@ -289,7 +289,7 @@ function ParentalGateDialog({
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-amber-800">
-                    {stars} Bintang
+                    {formatStars(stars)} Bintang
                   </span>
                   {completedStoryIds.length > 0 ? (
                     <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-sky-800">
@@ -329,9 +329,9 @@ function ParentalGateDialog({
               ) : (
                 <div className="mt-3 space-y-2.5">
                   <p className="text-xs font-bold text-rose-800">
-                    Yakin ingin mereset {stars} bintang, mengunci ulang semua
-                    stiker, dan mengosongkan tanda selesai pada soal cerita
-                    &amp; Bar Model?
+                    Yakin ingin mereset {formatStars(stars)} bintang, mengunci
+                    ulang semua stiker, dan mengosongkan tanda selesai pada soal
+                    cerita &amp; Bar Model?
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button

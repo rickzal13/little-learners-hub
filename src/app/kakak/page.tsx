@@ -18,6 +18,8 @@ import { MascotCompanion } from '@/components/MascotCompanion';
 import { MinimalHeader } from '@/components/MinimalHeader';
 import { StickerDrawer } from '@/components/StickerDrawer';
 import { StorybookDecorations } from '@/components/StorybookDecorations';
+import { KAKAK_GUIDE_TIPS } from '@/data/mascotGuide';
+import { formatStars, roundStars } from '@/lib/storage';
 import { getStickerProgress } from '@/lib/stickers';
 import { playSfx } from '@/utils/sound';
 
@@ -39,7 +41,7 @@ const KAKAK_GAMES = [
     title: 'Cari yang Berbeda',
     subtitle: 'Latih fokus matamu mencari gambar yang unik',
     emoji: '🔍',
-    badge: '+1 ⭐ / ronde',
+    badge: '+0.1 ⭐ / soal',
     levelNote: 'Grid 3×3 & 4×4',
     icon: Search,
     cardClass:
@@ -51,7 +53,7 @@ const KAKAK_GAMES = [
     title: 'Kartu Kembar',
     subtitle: 'Cocokkan gambar atau soal berhitung yang pas',
     emoji: '🃏',
-    badge: '+2 ⭐ / ronde',
+    badge: '+0.1 ⭐ / papan',
     levelNote: 'Mode Gambar & Cerdas',
     icon: Grid3x3,
     cardClass:
@@ -110,7 +112,7 @@ export default function KakakDashboardPage() {
               </h1>
               <p className="text-xs font-bold text-[#5c637a] sm:text-sm">
                 {progress.next
-                  ? `${progress.next.requiredStars - safeStars} ⭐ lagi untuk membuka ${progress.next.emoji} ${progress.next.name}`
+                  ? `${formatStars(roundStars(progress.next.requiredStars - safeStars))} ⭐ lagi untuk membuka ${progress.next.emoji} ${progress.next.name}`
                   : 'Semua stiker hebat sudah terbuka! 🎉'}
               </p>
             </div>
@@ -244,10 +246,11 @@ export default function KakakDashboardPage() {
           })}
         </div>
 
-        <div className="pb-safe hidden justify-center pt-1 sm:flex">
+        <div className="pb-safe flex justify-center pt-1">
           <MascotCompanion
             size="sm"
-            message="Kumpulkan Bintang Emas untuk membuka stiker keren!"
+            tips={KAKAK_GUIDE_TIPS}
+            message="Ketuk aku untuk tahu info 5 game! 🚀"
           />
         </div>
       </section>

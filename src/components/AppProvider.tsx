@@ -19,6 +19,7 @@ import {
   readRestTimer,
   readStarHistory,
   readStars,
+  roundStars,
   writeCompletedBarModels,
   writeCompletedStories,
   writeMuted,
@@ -127,13 +128,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const appendStarActivity = useCallback(
     (starsAwarded: number, activity?: StarActivityInput) => {
-      if (!activity || !Number.isFinite(starsAwarded) || starsAwarded <= 0) {
+      const safe = roundStars(starsAwarded);
+      if (!activity || safe <= 0) {
         return;
       }
       const entry: StarActivityEntry = {
         ...activity,
         id: `${activity.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        stars: Math.floor(starsAwarded),
+        stars: safe,
         completedAt: new Date().toISOString(),
       };
       const next = writeStarHistory([entry, ...starHistoryRef.current]);
@@ -145,10 +147,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addStars = useCallback(
     (amount: number, activity?: StarActivityInput) => {
-      if (!Number.isFinite(amount) || amount <= 0) return;
-      const whole = Math.floor(amount);
-      setStars((prev) => writeStars(prev + whole));
-      appendStarActivity(whole, activity);
+      const safe = roundStars(amount);
+      if (safe <= 0) return;
+      setStars((prev) => writeStars(roundStars(prev + safe)));
+      appendStarActivity(safe, activity);
     },
     [appendStarActivity]
   );

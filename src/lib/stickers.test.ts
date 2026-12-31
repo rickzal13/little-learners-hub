@@ -25,4 +25,12 @@ describe('stickers', () => {
     expect(progress.next).toBeNull();
     expect(progress.progressPercent).toBe(100);
   });
+
+  it('tracks decimal star progress accurately toward the first sticker', () => {
+    expect(getStickerProgress(0.1).unlocked).toBe(0);
+    expect(getStickerProgress(0.1).progressPercent).toBe(10);
+    expect(getStickerProgress(0.9).unlocked).toBe(0);
+    expect(getStickerProgress(0.9).progressPercent).toBe(90);
+    expect(getStickerProgress(1.0).unlocked).toBe(1);
+  });
 });

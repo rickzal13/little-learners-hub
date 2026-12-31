@@ -22,19 +22,29 @@ function hasStorage(): boolean {
   );
 }
 
+export function roundStars(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.round(value * 10) / 10;
+}
+
+export function formatStars(value: number): string {
+  const safe = roundStars(value);
+  return Number.isInteger(safe) ? String(safe) : safe.toFixed(1);
+}
+
 export function readStars(): number {
   if (!hasStorage()) return 0;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.stars);
     const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+    return roundStars(parsed);
   } catch {
     return 0;
   }
 }
 
 export function writeStars(stars: number): number {
-  const safe = Number.isFinite(stars) && stars > 0 ? Math.floor(stars) : 0;
+  const safe = roundStars(stars);
   if (!hasStorage()) return safe;
   try {
     window.localStorage.setItem(STORAGE_KEYS.stars, String(safe));
@@ -194,11 +204,7 @@ export function normalizeStarHistory(raw: unknown): StarActivityEntry[] {
         ? candidate.completedAt.trim()
         : '';
     const stars =
-      typeof candidate.stars === 'number' &&
-      Number.isFinite(candidate.stars) &&
-      candidate.stars > 0
-        ? Math.floor(candidate.stars)
-        : 0;
+      typeof candidate.stars === 'number' ? roundStars(candidate.stars) : 0;
 
     if (
       !id ||

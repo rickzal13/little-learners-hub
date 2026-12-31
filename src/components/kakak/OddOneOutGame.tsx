@@ -8,6 +8,7 @@ import {
   Grid3x3,
   Play,
   Search,
+  SlidersHorizontal,
   Swords,
   Timer,
   User,
@@ -16,6 +17,7 @@ import { useApp } from '@/components/AppProvider';
 import { GameResultCard } from '@/components/GameResultCard';
 import { TactileButton } from '@/components/TactileButton';
 import { generateOddOneOutRound, type OddOneOutRound } from '@/lib/games';
+import { roundStars } from '@/lib/storage';
 import type { GameMode } from '@/lib/types';
 import { playSfx } from '@/utils/sound';
 
@@ -139,12 +141,6 @@ export function OddOneOutGame() {
 
   const advanceSoloRound = () => {
     if (roundNumber >= TOTAL_ROUNDS) {
-      addStars(1, {
-        kind: 'odd-one-out',
-        title: `Cari yang Berbeda (${gridSize}×${gridSize})`,
-        topic: `Fokus Visual · Solo (${TOTAL_ROUNDS} ronde)`,
-        emoji: '🔍',
-      });
       setPhase('done');
       return;
     }
@@ -152,6 +148,12 @@ export function OddOneOutGame() {
     setSecondsLeft(ROUND_SECONDS);
     setFeedback('idle');
     setWrongIndex(null);
+  };
+
+  const handleBackToSetup = () => {
+    clearAllTimers();
+    playSfx('pop');
+    setPhase('setup');
   };
 
   const handleSoloClick = (index: number) => {
@@ -162,6 +164,12 @@ export function OddOneOutGame() {
       playSfx('chime');
       setFeedback('found');
       setFoundCount((prev) => prev + 1);
+      addStars(0.1, {
+        kind: 'odd-one-out',
+        title: `Cari yang Berbeda (${gridSize}×${gridSize})`,
+        topic: `Fokus Visual · Solo (${round.label})`,
+        emoji: round.odd,
+      });
       scheduleTimer(advanceSoloRound, 700);
     } else {
       playSfx('softWrong');
@@ -195,8 +203,9 @@ export function OddOneOutGame() {
           clearAllTimers();
           const finalKakak = vsScoresRef.current.kakak;
           const finalTamu = vsScoresRef.current.tamu;
-          if (finalKakak >= finalTamu) {
-            addStars(1, {
+          const earned = roundStars(finalKakak * 0.1);
+          if (finalKakak >= finalTamu && earned > 0) {
+            addStars(earned, {
               kind: 'odd-one-out',
               title: `Cari yang Berbeda VS (${gridSize}×${gridSize})`,
               topic: `Fokus Visual · VS (Skor ${finalKakak}–${finalTamu})`,
@@ -247,10 +256,12 @@ export function OddOneOutGame() {
               winner,
               kakakScore: kakak.score,
               tamuScore: tamu.score,
-              starsEarned: winner === 'tamu' ? 0 : 1,
-              scoreLabel: `Adu cepat ${TOTAL_ROUNDS} ronde selesai!`,
+              starsEarned:
+                winner === 'tamu' ? 0 : roundStars(kakak.score * 0.1),
+              scoreLabel: `Adu cepat ${TOTAL_ROUNDS} ronde selesai! (+0.1 ⭐ / soal)`,
             }}
             onPlayAgain={() => startGame('vs', gridSize)}
+            onChangeSetup={handleBackToSetup}
           />
         </div>
       );
@@ -262,10 +273,11 @@ export function OddOneOutGame() {
           result={{
             gameTitle: `Cari yang Berbeda (${gridSize}×${gridSize})`,
             mode: 'solo',
-            starsEarned: 1,
-            scoreLabel: `Ketemu ${foundCount} dari ${TOTAL_ROUNDS} ronde!`,
+            starsEarned: roundStars(foundCount * 0.1),
+            scoreLabel: `Ketemu ${foundCount} dari ${TOTAL_ROUNDS} ronde! (+0.1 ⭐ / soal)`,
           }}
           onPlayAgain={() => startGame('solo', gridSize)}
+          onChangeSetup={handleBackToSetup}
         />
       </div>
     );
@@ -444,9 +456,17 @@ export function OddOneOutGame() {
           true
         )}
 
-        {/* Portrait divider with 180° flip toggle for face-to-face play */}
+        {/* Portrait divider with 180° flip toggle & Ganti Grid */}
         <div className="flex shrink-0 items-center justify-center gap-2 lg:hidden">
           <span className="h-px flex-1 bg-slate-200" />
+          <button
+            type="button"
+            onClick={handleBackToSetup}
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-full border-2 border-slate-200 bg-white px-3 py-1 font-display text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
+            Grid
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -454,14 +474,14 @@ export function OddOneOutGame() {
               setFlipTopPlayer((v) => !v);
             }}
             aria-pressed={flipTopPlayer}
-            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3.5 py-1 font-display text-xs font-bold shadow-xs transition ${
+            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 py-1 font-display text-xs font-bold shadow-xs transition ${
               flipTopPlayer
                 ? 'border-orange-400 bg-orange-200 text-orange-950'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <FlipVertical2 className="h-3.5 w-3.5" />
-            {flipTopPlayer ? 'Atas Terbalik (Aktif)' : 'Putar Atas 180°'}
+            {flipTopPlayer ? 'Atas Terbalik' : 'Putar 180°'}
           </button>
           <span className="h-px flex-1 bg-slate-200" />
         </div>
@@ -485,15 +505,25 @@ export function OddOneOutGame() {
   return (
     <div className="px-safe pb-safe mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-5 sm:py-6">
       <div className="clay-card flex w-full flex-col gap-2 rounded-3xl border-2 border-emerald-100 bg-white/95 p-3.5 sm:gap-2.5 sm:p-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-emerald-900 sm:text-base">
             <Search className="h-4 w-4 text-emerald-500 sm:h-5 sm:w-5" />
             Ronde {roundNumber} / {TOTAL_ROUNDS}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-display text-xs font-bold text-amber-900 sm:text-sm">
-            <Timer className="h-3.5 w-3.5 text-amber-600 sm:h-4 sm:w-4" />
-            {secondsLeft} dtk
-          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleBackToSetup}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-emerald-200 bg-emerald-50 px-2.5 py-1 font-display text-xs font-bold text-emerald-900 transition hover:bg-emerald-100"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
+              Ganti Grid
+            </button>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-display text-xs font-bold text-amber-900 sm:px-3 sm:text-sm">
+              <Timer className="h-3.5 w-3.5 text-amber-600 sm:h-4 sm:w-4" />
+              {secondsLeft} dtk
+            </span>
+          </div>
         </div>
         <div className="h-3 w-full overflow-hidden rounded-full bg-emerald-100 sm:h-3.5">
           <div
