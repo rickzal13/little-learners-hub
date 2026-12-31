@@ -285,35 +285,35 @@ export function OddOneOutGame() {
 
   if (phase === 'setup' || rounds.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-4 py-6 text-center">
-        <div className="clay-card flex w-full flex-col items-center gap-5 rounded-[2.5rem] border-4 border-white bg-gradient-to-br from-emerald-100 via-white to-teal-100 p-7 sm:p-9">
-          <div className="flex h-24 w-24 items-center justify-center rounded-[2rem] bg-white text-6xl shadow-sm">
+      <div className="px-safe pb-safe mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-4 py-3 text-center sm:gap-6 sm:py-6">
+        <div className="clay-card flex w-full flex-col items-center gap-4 rounded-[2rem] border-2 border-emerald-100 bg-gradient-to-br from-emerald-50/85 via-white to-teal-50/85 p-5 sm:gap-5 sm:rounded-[2.25rem] sm:p-8">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-4xl shadow-xs sm:h-24 sm:w-24 sm:rounded-[2rem] sm:text-6xl">
             🔍
           </div>
           <div>
-            <h1 className="font-display text-3xl font-bold text-emerald-950 sm:text-4xl">
+            <h1 className="font-display text-2xl font-bold text-emerald-950 sm:text-4xl">
               Cari yang Berbeda
             </h1>
-            <p className="mt-1.5 text-base font-bold text-emerald-800/85">
+            <p className="mt-1 text-sm font-bold text-emerald-800/85 sm:mt-1.5 sm:text-base">
               Temukan gambar unik di 3 ronde — bisa Solo atau VS!
             </p>
           </div>
 
           {/* Solo / VS toggle */}
-          <div className="grid w-full grid-cols-2 gap-3 rounded-3xl bg-white/80 p-1.5 shadow-inner">
+          <div className="grid w-full grid-cols-2 gap-2 rounded-2xl bg-white/85 p-1.5 shadow-inner sm:gap-3 sm:rounded-3xl">
             <button
               type="button"
               onClick={() => {
                 playSfx('pop');
                 setMode('solo');
               }}
-              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 font-display text-sm font-bold transition sm:gap-2 sm:rounded-2xl sm:py-3 sm:text-base ${
                 mode === 'solo'
-                  ? 'bg-emerald-400 text-emerald-950 shadow-sm'
+                  ? 'bg-emerald-400 text-emerald-950 shadow-xs'
                   : 'text-slate-600 hover:bg-emerald-50'
               }`}
             >
-              <User className="h-5 w-5" />
+              <User className="h-4 w-4 sm:h-5 sm:w-5" />
               Solo
             </button>
             <button
@@ -322,18 +322,18 @@ export function OddOneOutGame() {
                 playSfx('pop');
                 setMode('vs');
               }}
-              className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 font-display text-sm font-bold transition sm:gap-2 sm:rounded-2xl sm:py-3 sm:text-base ${
                 mode === 'vs'
-                  ? 'bg-orange-400 text-orange-950 shadow-sm'
+                  ? 'bg-orange-400 text-orange-950 shadow-xs'
                   : 'text-slate-600 hover:bg-orange-50'
               }`}
             >
-              <Swords className="h-5 w-5" />
+              <Swords className="h-4 w-4 sm:h-5 sm:w-5" />
               VS (2 Pemain)
             </button>
           </div>
 
-          <div className="grid w-full grid-cols-2 gap-3.5">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:gap-3.5">
             {([3, 4] as const).map((size) => {
               const active = gridSize === size;
               return (
@@ -344,21 +344,21 @@ export function OddOneOutGame() {
                     playSfx('pop');
                     setGridSize(size);
                   }}
-                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-3xl border-4 p-4 font-display transition ${
+                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 p-3 font-display transition sm:rounded-3xl sm:p-4 ${
                     active
-                      ? 'border-emerald-400 bg-emerald-200 text-emerald-950 shadow-sm'
-                      : 'border-white bg-white text-[#2d3142] hover:bg-emerald-50'
+                      ? 'border-emerald-400 bg-emerald-100 text-emerald-950 shadow-xs'
+                      : 'border-slate-200 bg-white text-[#2d3142] hover:bg-emerald-50'
                   }`}
                 >
                   {size === 3 ? (
-                    <Grid2x2 className="h-6 w-6 text-emerald-600" />
+                    <Grid2x2 className="h-5 w-5 text-emerald-600 sm:h-6 sm:w-6" />
                   ) : (
-                    <Grid3x3 className="h-6 w-6 text-emerald-600" />
+                    <Grid3x3 className="h-5 w-5 text-emerald-600 sm:h-6 sm:w-6" />
                   )}
-                  <span className="text-xl font-bold">
+                  <span className="text-lg font-bold sm:text-xl">
                     {size}×{size}
                   </span>
-                  <span className="text-xs font-semibold opacity-75">
+                  <span className="text-[11px] font-semibold opacity-75 sm:text-xs">
                     {size === 3 ? 'Level 1' : 'Level 2'}
                   </span>
                 </button>
@@ -370,9 +370,9 @@ export function OddOneOutGame() {
             variant={mode === 'vs' ? 'peach' : 'mint'}
             sound="chime"
             onClick={() => startGame(mode, gridSize)}
-            className="w-full py-4 text-xl"
+            className="w-full py-3.5 text-lg sm:py-4 sm:text-xl"
           >
-            <Play className="h-6 w-6 fill-current" />
+            <Play className="h-5 w-5 fill-current sm:h-6 sm:w-6" />
             {mode === 'vs' ? 'Mulai Adu Cepat!' : 'Mulai Mencari!'}
           </TactileButton>
         </div>
@@ -456,12 +456,13 @@ export function OddOneOutGame() {
           true
         )}
 
-        {/* Portrait divider with 180° flip toggle & Ganti Grid */}
-        <div className="flex shrink-0 items-center justify-center gap-2 lg:hidden">
-          <span className="h-px flex-1 bg-slate-200" />
+        {/* Center divider with Ganti Grid (all viewports) & 180° flip toggle (portrait) */}
+        <div className="flex shrink-0 items-center justify-center gap-2 lg:flex-col">
+          <span className="h-px flex-1 bg-slate-200 lg:h-auto lg:w-px" />
           <button
             type="button"
             onClick={handleBackToSetup}
+            aria-label="Ganti grid atau mode"
             className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-full border-2 border-slate-200 bg-white px-3 py-1 font-display text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
@@ -474,7 +475,7 @@ export function OddOneOutGame() {
               setFlipTopPlayer((v) => !v);
             }}
             aria-pressed={flipTopPlayer}
-            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 py-1 font-display text-xs font-bold shadow-xs transition ${
+            className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 py-1 font-display text-xs font-bold shadow-xs transition lg:hidden ${
               flipTopPlayer
                 ? 'border-orange-400 bg-orange-200 text-orange-950'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -483,7 +484,7 @@ export function OddOneOutGame() {
             <FlipVertical2 className="h-3.5 w-3.5" />
             {flipTopPlayer ? 'Atas Terbalik' : 'Putar 180°'}
           </button>
-          <span className="h-px flex-1 bg-slate-200" />
+          <span className="h-px flex-1 bg-slate-200 lg:h-auto lg:w-px" />
         </div>
 
         {renderSide(
