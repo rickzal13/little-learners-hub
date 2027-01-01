@@ -294,9 +294,11 @@ describe('Bar Model Regression Tests (Gate 2 Fixes)', () => {
 
   it('mapBarModelRow and getAdminBarModelProblems skip null or malformed JSON bars/steps safely', async () => {
     vi.doMock('@/data/barModelProblems', () => ({ STATIC_BAR_MODEL_PROBLEMS }));
+    vi.doMock('@/data/sakamotoProblems', () => ({ STATIC_SAKAMOTO_PROBLEMS: [] }));
     vi.doMock('@/data/storyCards', () => ({ STATIC_STORY_CARDS: [] }));
     vi.doMock('@/data/toddlerCards', () => ({ STATIC_TODDLER_CARDS: [] }));
     vi.doMock('@/lib/barModelSchema', async () => await import('./barModelSchema'));
+    vi.doMock('@/lib/sakamotoSchema', async () => await import('./sakamotoSchema'));
 
     const validProblem = STATIC_BAR_MODEL_PROBLEMS[0];
     const malformedRows = [

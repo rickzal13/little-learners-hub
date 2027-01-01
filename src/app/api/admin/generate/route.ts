@@ -4,9 +4,14 @@ import {
   barModelCategorySchema,
   barModelDifficultySchema,
 } from '@/lib/barModelSchema';
+import {
+  sakamotoCategorySchema,
+  sakamotoDifficultySchema,
+} from '@/lib/sakamotoSchema';
 import { runStructuredAi } from '@/lib/server/aiProvider';
 import { requireAdminUser } from '@/lib/server/auth';
 import { generateBarModelProblemsBatch } from '@/lib/server/barModelGenerator';
+import { generateSakamotoProblemsBatch } from '@/lib/server/sakamotoGenerator';
 import { getDb, getPostgresErrorCode, isDatabaseConfigured } from '@/lib/server/db';
 import { DeepSeekApiError } from '@/lib/server/deepseek';
 import { GeminiApiError } from '@/lib/server/gemini';
@@ -33,6 +38,13 @@ const generateRequestSchema = z.discriminatedUnion('kind', [
     kind: z.literal('bar-model'),
     category: barModelCategorySchema,
     difficulty: barModelDifficultySchema.default('dasar'),
+    count: z.number().int().min(1).max(3).default(1),
+    provider: providerPreferenceSchema,
+  }),
+  z.object({
+    kind: z.literal('sakamoto'),
+    category: sakamotoCategorySchema,
+    difficulty: sakamotoDifficultySchema.default('dasar'),
     count: z.number().int().min(1).max(3).default(1),
     provider: providerPreferenceSchema,
   }),
@@ -279,6 +291,87 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         kind: 'bar-model',
+        inserted,
+        providerUsed: aiResult.providerUsed,
+        modelUsed: aiResult.modelUsed,
+        fellBack: aiResult.fellBack,
+      });
+    }
+
+    if (parsed.data.kind === 'sakamoto') {
+      let existingTitles: string[] = [];
+      try {
+        const existingRows = await sql<Array<{ title: string }>>`
+          select title from public.sakamoto_problems order by created_at desc limit 40
+        `;
+        existingTitles = existingRows.map((r) => r.title);
+      } catch (err) {
+        if (getPostgresErrorCode(err) !== '42P01') throw err;
+      }
+
+      const aiResult = await generateSakamotoProblemsBatch({
+        category: parsed.data.category,
+        difficulty: parsed.data.difficulty,
+        count: parsed.data.count,
+        existingTitles,
+        provider: parsed.data.provider,
+      });
+
+      const inserted = [];
+      for (const item of aiResult.items) {
+        const cleanFacts = JSON.parse(JSON.stringify(item.graspFacts));
+        const cleanDiagram = JSON.parse(JSON.stringify(item.diagram));
+        const cleanSteps = JSON.parse(JSON.stringify(item.steps));
+        const [row] = await sql`
+          insert into public.sakamoto_problems (
+            title,
+            category,
+            difficulty,
+            illustration,
+            story,
+            unit,
+            grasp_facts,
+            diagram,
+            steps,
+            final_answer,
+            parent_tip,
+            is_active
+          )
+          values (
+            ${item.title},
+            ${item.category},
+            ${item.difficulty},
+            ${item.illustration},
+            ${item.story},
+            ${item.unit},
+            ${sql.json(cleanFacts)},
+            ${sql.json(cleanDiagram)},
+            ${sql.json(cleanSteps)},
+            ${item.finalAnswer},
+            ${item.parentTip},
+            true
+          )
+          returning
+            id,
+            title,
+            category,
+            difficulty,
+            illustration,
+            story,
+            unit,
+            grasp_facts as "graspFacts",
+            diagram,
+            steps,
+            final_answer as "finalAnswer",
+            parent_tip as "parentTip",
+            is_active as "isActive",
+            created_at::text as "createdAt"
+        `;
+        if (row) inserted.push(row);
+      }
+
+      return NextResponse.json({
+        kind: 'sakamoto',
         inserted,
         providerUsed: aiResult.providerUsed,
         modelUsed: aiResult.modelUsed,

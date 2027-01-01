@@ -62,6 +62,68 @@ export interface BarModelProblem {
   createdAt?: string;
 }
 
+export type SakamotoCategory =
+  | 'sum-difference'
+  | 'part-whole'
+  | 'comparison-ratio';
+
+export type SakamotoDifficulty = 'dasar' | 'menengah' | 'tantangan';
+
+export type SakamotoStepType = 'grasp' | 'diagram' | 'compute';
+
+export type SakamotoOperator = '+' | '-' | '×' | '÷' | 'diff' | 'total';
+
+export interface SakamotoNode {
+  id: string;
+  label: string;
+  value: number | null;
+  isUnknown?: boolean;
+  color: BarColor;
+}
+
+export interface SakamotoRelation {
+  id: string;
+  fromId: string;
+  toId: string;
+  operator: SakamotoOperator;
+  label: string;
+  value: number | null;
+  isUnknown?: boolean;
+}
+
+export interface SakamotoDiagram {
+  nodes: SakamotoNode[];
+  relations: SakamotoRelation[];
+}
+
+export interface SakamotoStep {
+  id: number;
+  prompt: string;
+  stepType: SakamotoStepType;
+  hint: string;
+  targetSlotId?: string;
+  choices: string[];
+  correctChoice: string;
+  explanation: string;
+}
+
+export interface SakamotoProblem {
+  id: string;
+  title: string;
+  category: SakamotoCategory;
+  difficulty: SakamotoDifficulty;
+  illustration: string;
+  story: string;
+  unit: string;
+  graspFacts: string[];
+  diagram: SakamotoDiagram;
+  steps: SakamotoStep[];
+  finalAnswer: number;
+  parentTip: string;
+  isActive?: boolean;
+  createdAt?: string;
+}
+
 export type RestTimerOption = 0 | 10 | 15 | 20;
 
 export interface StoryQuestion {
@@ -135,6 +197,7 @@ export interface AuthUser {
 export type StarActivityKind =
   | 'story'
   | 'bar-model'
+  | 'sakamoto'
   | 'math'
   | 'odd-one-out'
   | 'memory';

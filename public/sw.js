@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mainfokus-shell-v4';
+const CACHE_NAME = 'mainfokus-shell-v5';
 const APP_SHELL_URLS = [
   '/',
   '/kakak',
@@ -6,6 +6,7 @@ const APP_SHELL_URLS = [
   '/kakak/odd-one-out',
   '/kakak/memory',
   '/kakak/story',
+  '/kakak/sakamoto',
   '/bar-model',
   '/adik',
   '/adik/flashcards',

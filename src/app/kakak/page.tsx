@@ -7,6 +7,7 @@ import {
   Blocks,
   BookOpen,
   Calculator,
+  Compass,
   Grid3x3,
   Rocket,
   Search,
@@ -83,7 +84,18 @@ const KAKAK_GAMES = [
     cardClass:
       'from-indigo-100 via-violet-50 to-sky-100 border-b-indigo-400 text-indigo-950',
     iconClass: 'text-indigo-600 bg-indigo-100',
-    featured: true,
+  },
+  {
+    href: '/kakak/sakamoto',
+    title: 'Sakamoto Math',
+    subtitle: 'Pahami fakta & panah relasi untuk memecahkan soal cerita',
+    emoji: '🧭',
+    badge: '+2 ⭐ / soal baru',
+    levelNote: '3 Langkah & Panduan Ortu',
+    icon: Compass,
+    cardClass:
+      'from-teal-100 via-emerald-50 to-cyan-100 border-b-teal-400 text-teal-950',
+    iconClass: 'text-teal-700 bg-teal-100',
   },
 ];
 
@@ -131,11 +143,10 @@ export default function KakakDashboardPage() {
           </button>
         </div>
 
-        {/* 5 Game Cards (compact on HP, 2x2 + featured horizontal card on Tablet/Desktop) */}
+        {/* 6 Game Cards (compact on HP, balanced 3×2 grid on Tablet/Desktop) */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
           {KAKAK_GAMES.map((game, idx) => {
             const Icon = game.icon;
-            const isFeatured = Boolean(game.featured);
             return (
               <motion.div
                 key={game.href}
@@ -149,22 +160,13 @@ export default function KakakDashboardPage() {
                 }}
                 whileHover={{ y: -4, scale: 1.01 }}
                 whileTap={{ y: 2, scale: 0.985 }}
-                className={isFeatured ? 'sm:col-span-2' : undefined}
               >
                 <Link
                   href={game.href}
                   onClick={() => playSfx('pop')}
-                  className={`clay-card flex h-full rounded-[1.75rem] border-2 border-white border-b-[6px] bg-gradient-to-br p-4 sm:rounded-[2rem] sm:border-b-[8px] sm:p-6 ${
-                    isFeatured
-                      ? 'flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6'
-                      : 'flex-col justify-between gap-3 sm:gap-4'
-                  } ${game.cardClass}`}
+                  className={`clay-card flex h-full flex-col justify-between gap-3 rounded-[1.75rem] border-2 border-white border-b-[6px] bg-gradient-to-br p-4 sm:gap-4 sm:rounded-[2rem] sm:border-b-[8px] sm:p-6 ${game.cardClass}`}
                 >
-                  <div
-                    className={`flex items-center gap-3.5 ${
-                      isFeatured ? 'sm:gap-5' : 'w-full justify-between sm:flex-col sm:items-start sm:gap-3'
-                    }`}
-                  >
+                  <div className="flex w-full items-center justify-between gap-3.5 sm:flex-col sm:items-start sm:gap-3">
                     <div className="flex min-w-0 items-center gap-3.5 sm:w-auto">
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-3xl shadow-xs sm:h-16 sm:w-16 sm:rounded-3xl sm:text-4xl">
                         {game.emoji}
@@ -180,57 +182,29 @@ export default function KakakDashboardPage() {
                       </div>
                     </div>
 
-                    <div className={isFeatured ? 'hidden sm:block' : 'hidden'}>
-                      <h2 className="font-display text-2xl font-bold lg:text-3xl">
-                        {game.title}
-                      </h2>
-                      <p className="mt-0.5 text-sm font-bold opacity-80 lg:text-base">
-                        {game.subtitle}
-                      </p>
-                      <span
-                        className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${game.iconClass}`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {game.levelNote}
-                      </span>
-                    </div>
-
-                    {!isFeatured ? (
-                      <span className="hidden items-center gap-1 self-end rounded-full bg-white/90 px-3 py-1 font-display text-xs font-bold text-amber-800 shadow-2xs sm:inline-flex sm:self-start">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                        {game.badge}
-                      </span>
-                    ) : null}
+                    <span className="hidden items-center gap-1 self-end rounded-full bg-white/90 px-3 py-1 font-display text-xs font-bold text-amber-800 shadow-2xs sm:inline-flex sm:self-start">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                      {game.badge}
+                    </span>
                   </div>
 
                   {/* Description & footer */}
-                  <div className={isFeatured ? 'flex flex-col gap-2 sm:shrink-0 sm:items-end' : 'flex flex-col gap-2'}>
-                    <div className={isFeatured ? 'sm:hidden' : 'hidden sm:block'}>
-                      <h2 className={`font-display font-bold ${isFeatured ? 'hidden' : 'text-2xl'}`}>
+                  <div className="flex flex-col gap-2">
+                    <div className="hidden sm:block">
+                      <h2 className="font-display text-2xl font-bold">
                         {game.title}
                       </h2>
-                      <p className="text-xs font-bold opacity-80 sm:mt-1 sm:text-sm">
+                      <p className="mt-1 text-xs font-bold opacity-80 sm:text-sm">
                         {game.subtitle}
                       </p>
                     </div>
-                    {!isFeatured ? (
-                      <p className="text-xs font-bold opacity-80 sm:hidden">
-                        {game.subtitle}
-                      </p>
-                    ) : null}
+                    <p className="text-xs font-bold opacity-80 sm:hidden">
+                      {game.subtitle}
+                    </p>
 
-                    {isFeatured ? (
-                      <span className="hidden items-center gap-1 rounded-full bg-white/95 px-3 py-1 font-display text-xs font-bold text-amber-800 shadow-2xs sm:inline-flex">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                        {game.badge}
-                      </span>
-                    ) : null}
-
-                    <div className={`flex items-center justify-between gap-2 pt-0.5 ${isFeatured ? 'sm:justify-end' : ''}`}>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:px-3 sm:text-xs ${game.iconClass} ${
-                          isFeatured ? 'sm:hidden' : ''
-                        }`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:px-3 sm:text-xs ${game.iconClass}`}
                       >
                         <Icon className="h-3.5 w-3.5" />
                         {game.levelNote}
@@ -250,7 +224,7 @@ export default function KakakDashboardPage() {
           <MascotCompanion
             size="sm"
             tips={KAKAK_GUIDE_TIPS}
-            message="Ketuk aku untuk tahu info 5 game! 🚀"
+            message="Ketuk aku untuk tahu info 6 game! 🚀"
           />
         </div>
       </section>

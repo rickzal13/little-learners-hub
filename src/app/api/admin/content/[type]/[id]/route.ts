@@ -10,8 +10,15 @@ const toggleSchema = z.object({
 
 const uuidSchema = z.string().uuid('ID tidak valid.');
 
-function isValidContentType(type: string): type is 'story' | 'toddler' | 'bar-model' {
-  return type === 'story' || type === 'toddler' || type === 'bar-model';
+function isValidContentType(
+  type: string
+): type is 'story' | 'toddler' | 'bar-model' | 'sakamoto' {
+  return (
+    type === 'story' ||
+    type === 'toddler' ||
+    type === 'bar-model' ||
+    type === 'sakamoto'
+  );
 }
 
 export async function PATCH(
@@ -60,12 +67,19 @@ export async function PATCH(
               where id = ${id}
               returning id, is_active as "isActive"
             `
-          : await sql`
-              update public.toddler_cards
-              set is_active = ${parsed.data.isActive}
-              where id = ${id}
-              returning id, is_active as "isActive"
-            `;
+          : type === 'sakamoto'
+            ? await sql`
+                update public.sakamoto_problems
+                set is_active = ${parsed.data.isActive}
+                where id = ${id}
+                returning id, is_active as "isActive"
+              `
+            : await sql`
+                update public.toddler_cards
+                set is_active = ${parsed.data.isActive}
+                where id = ${id}
+                returning id, is_active as "isActive"
+              `;
 
     if (updated.length === 0) {
       return jsonError('Konten tidak ditemukan.', 404, 'NOT_FOUND');
@@ -107,7 +121,9 @@ export async function DELETE(
         ? await sql`delete from public.story_cards where id = ${id} returning id`
         : type === 'bar-model'
           ? await sql`delete from public.bar_model_problems where id = ${id} returning id`
-          : await sql`delete from public.toddler_cards where id = ${id} returning id`;
+          : type === 'sakamoto'
+            ? await sql`delete from public.sakamoto_problems where id = ${id} returning id`
+            : await sql`delete from public.toddler_cards where id = ${id} returning id`;
 
     if (deleted.length === 0) {
       return jsonError('Konten tidak ditemukan.', 404, 'NOT_FOUND');

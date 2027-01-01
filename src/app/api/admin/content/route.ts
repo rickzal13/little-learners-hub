@@ -1,7 +1,10 @@
 import { connection, NextResponse } from 'next/server';
 import { getAiProviderStatus } from '@/lib/server/aiProvider';
 import { requireAdminUser } from '@/lib/server/auth';
-import { getAdminBarModelProblems } from '@/lib/server/contentRepo';
+import {
+  getAdminBarModelProblems,
+  getAdminSakamotoProblems,
+} from '@/lib/server/contentRepo';
 import { getDb, isDatabaseConfigured } from '@/lib/server/db';
 import { jsonError } from '@/lib/server/http';
 
@@ -16,7 +19,7 @@ export async function GET() {
 
   try {
     const sql = getDb();
-    const [stories, toddlerCards, barModels] = await Promise.all([
+    const [stories, toddlerCards, barModels, sakamotoProblems] = await Promise.all([
       sql`
         select id, age_group as "ageGroup", focus, title, illustration, story, questions, is_active as "isActive", created_at::text as "createdAt"
         from public.story_cards
@@ -28,6 +31,7 @@ export async function GET() {
         order by created_at desc
       `,
       getAdminBarModelProblems(),
+      getAdminSakamotoProblems(),
     ]);
 
     const aiStatus = getAiProviderStatus();
@@ -41,6 +45,7 @@ export async function GET() {
         stories,
         toddlerCards,
         barModels,
+        sakamotoProblems,
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

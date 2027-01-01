@@ -9,6 +9,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Database,
   Eye,
   EyeOff,
@@ -26,6 +27,9 @@ import type {
   BarModelCategory,
   BarModelDifficulty,
   BarModelProblem,
+  SakamotoCategory,
+  SakamotoDifficulty,
+  SakamotoProblem,
   StoryCard,
   ToddlerCard,
 } from '@/lib/types';
@@ -66,7 +70,17 @@ const BAR_MODEL_DIFFICULTIES: {
   { id: 'tantangan', label: 'Tantangan' },
 ];
 
-type AdminContentKind = 'story' | 'toddler' | 'bar-model';
+const SAKAMOTO_CATEGORIES: {
+  id: SakamotoCategory;
+  label: string;
+  emoji: string;
+}[] = [
+  { id: 'sum-difference', label: 'Jumlah & Selisih', emoji: '⚖️' },
+  { id: 'part-whole', label: 'Bagian & Utuh', emoji: '🔗' },
+  { id: 'comparison-ratio', label: 'Perbandingan', emoji: '📐' },
+];
+
+type AdminContentKind = 'story' | 'toddler' | 'bar-model' | 'sakamoto';
 type ProviderPreference = 'auto' | 'deepseek' | 'gemini';
 type AdminSection = 'generator' | 'library';
 
@@ -98,6 +112,10 @@ export function AdminDashboard({
     useState<BarModelCategory>('part-whole');
   const [barModelDifficulty, setBarModelDifficulty] =
     useState<BarModelDifficulty>('dasar');
+  const [sakamotoCategory, setSakamotoCategory] =
+    useState<SakamotoCategory>('sum-difference');
+  const [sakamotoDifficulty, setSakamotoDifficulty] =
+    useState<SakamotoDifficulty>('dasar');
   const [count, setCount] = useState(1);
   const [generating, setGenerating] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{
@@ -112,6 +130,7 @@ export function AdminDashboard({
   const [stories, setStories] = useState<StoryCard[]>([]);
   const [toddlerCards, setToddlerCards] = useState<ToddlerCard[]>([]);
   const [barModels, setBarModels] = useState<BarModelProblem[]>([]);
+  const [sakamotoProblems, setSakamotoProblems] = useState<SakamotoProblem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
 
   const [geminiConfigured, setGeminiConfigured] = useState(
@@ -141,6 +160,7 @@ export function AdminDashboard({
         stories?: StoryCard[];
         toddlerCards?: ToddlerCard[];
         barModels?: BarModelProblem[];
+        sakamotoProblems?: SakamotoProblem[];
       };
       if (typeof data.geminiConfigured === 'boolean') {
         setGeminiConfigured(data.geminiConfigured);
@@ -154,6 +174,7 @@ export function AdminDashboard({
       setStories(data.stories ?? []);
       setToddlerCards(data.toddlerCards ?? []);
       setBarModels(data.barModels ?? []);
+      setSakamotoProblems(data.sakamotoProblems ?? []);
     } finally {
       setLoadingList(false);
     }
@@ -176,6 +197,7 @@ export function AdminDashboard({
           stories?: StoryCard[];
           toddlerCards?: ToddlerCard[];
           barModels?: BarModelProblem[];
+          sakamotoProblems?: SakamotoProblem[];
         };
         if (!active) return;
         if (typeof data.geminiConfigured === 'boolean') {
@@ -190,6 +212,7 @@ export function AdminDashboard({
         setStories(data.stories ?? []);
         setToddlerCards(data.toddlerCards ?? []);
         setBarModels(data.barModels ?? []);
+        setSakamotoProblems(data.sakamotoProblems ?? []);
       })
       .finally(() => {
         if (active) setLoadingList(false);
@@ -219,13 +242,21 @@ export function AdminDashboard({
           ? { kind: 'story', category: storyCategory, count, provider }
           : genKind === 'toddler'
             ? { kind: 'toddler', category: toddlerCategory, count, provider }
-            : {
-                kind: 'bar-model',
-                category: barModelCategory,
-                difficulty: barModelDifficulty,
-                count,
-                provider,
-              };
+            : genKind === 'sakamoto'
+              ? {
+                  kind: 'sakamoto',
+                  category: sakamotoCategory,
+                  difficulty: sakamotoDifficulty,
+                  count,
+                  provider,
+                }
+              : {
+                  kind: 'bar-model',
+                  category: barModelCategory,
+                  difficulty: barModelDifficulty,
+                  count,
+                  provider,
+                };
 
       const res = await fetch('/api/admin/generate', {
         method: 'POST',
@@ -253,7 +284,9 @@ export function AdminDashboard({
           ? 'cerita'
           : genKind === 'toddler'
             ? 'kartu toddler'
-            : 'soal bar model';
+            : genKind === 'sakamoto'
+              ? 'soal Sakamoto Math'
+              : 'soal bar model';
       const providerLabel = data.providerUsed
         ? `${data.providerUsed === 'deepseek' ? 'DeepSeek' : 'Gemini'} · ${data.modelUsed ?? ''}`
         : data.modelUsed ?? 'AI';
@@ -309,14 +342,21 @@ export function AdminDashboard({
       ? stories.length
       : listKind === 'toddler'
         ? toddlerCards.length
-        : barModels.length;
+        : listKind === 'sakamoto'
+          ? sakamotoProblems.length
+          : barModels.length;
   const totalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
   const safePage = Math.min(page, totalPages);
   const startIdx = (safePage - 1) * pageSize;
   const pagedStories = stories.slice(startIdx, startIdx + pageSize);
   const pagedToddlerCards = toddlerCards.slice(startIdx, startIdx + pageSize);
   const pagedBarModels = barModels.slice(startIdx, startIdx + pageSize);
-  const totalAllItems = stories.length + toddlerCards.length + barModels.length;
+  const pagedSakamoto = sakamotoProblems.slice(startIdx, startIdx + pageSize);
+  const totalAllItems =
+    stories.length +
+    toddlerCards.length +
+    barModels.length +
+    sakamotoProblems.length;
 
   return (
     <main className="storybook-bg dot-pattern min-h-dvh pb-14">
@@ -432,11 +472,11 @@ export function AdminDashboard({
               <p className="mb-2 font-display text-sm font-bold text-[#2d3142]">
                 1. Pilih Jenis Konten
               </p>
-              <div className="grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-3 sm:gap-3">
+              <div className="grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleSelectGenKind('bar-model')}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold transition sm:text-base ${
                     genKind === 'bar-model'
                       ? 'bg-violet-300 text-violet-950 shadow-sm'
                       : 'text-slate-600 hover:bg-white/70'
@@ -447,8 +487,20 @@ export function AdminDashboard({
                 </button>
                 <button
                   type="button"
+                  onClick={() => handleSelectGenKind('sakamoto')}
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold transition sm:text-base ${
+                    genKind === 'sakamoto'
+                      ? 'bg-teal-300 text-teal-950 shadow-sm'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  <Compass className="h-5 w-5" />
+                  Sakamoto Math
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleSelectGenKind('story')}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold transition sm:text-base ${
                     genKind === 'story'
                       ? 'bg-sky-400 text-sky-950 shadow-sm'
                       : 'text-slate-600 hover:bg-white/70'
@@ -460,7 +512,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => handleSelectGenKind('toddler')}
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-base font-bold transition ${
+                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold transition sm:text-base ${
                     genKind === 'toddler'
                       ? 'bg-amber-300 text-amber-950 shadow-sm'
                       : 'text-slate-600 hover:bg-white/70'
@@ -475,7 +527,7 @@ export function AdminDashboard({
             {/* Step 2: Kategori / Pola & Level */}
             <div className="mb-5">
               <p className="mb-2 font-display text-sm font-bold text-[#2d3142]">
-                {genKind === 'bar-model'
+                {genKind === 'bar-model' || genKind === 'sakamoto'
                   ? '2. Pilih Pola & Level'
                   : '2. Pilih Kategori'}
               </p>
@@ -520,6 +572,51 @@ export function AdminDashboard({
                       </button>
                     );
                   })}
+                </div>
+              ) : genKind === 'sakamoto' ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2.5">
+                    {SAKAMOTO_CATEGORIES.map((cat) => {
+                      const active = sakamotoCategory === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setSakamotoCategory(cat.id)}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 px-4 py-2.5 font-display text-sm font-bold transition ${
+                            active
+                              ? 'border-teal-400 bg-teal-100 text-teal-950 shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-teal-50'
+                          }`}
+                        >
+                          <span>{cat.emoji}</span>
+                          {cat.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-xs font-bold text-[#5c637a]">
+                      Level:
+                    </span>
+                    {BAR_MODEL_DIFFICULTIES.map((diff) => {
+                      const active = sakamotoDifficulty === diff.id;
+                      return (
+                        <button
+                          key={diff.id}
+                          type="button"
+                          onClick={() => setSakamotoDifficulty(diff.id)}
+                          className={`cursor-pointer rounded-xl border-2 px-3.5 py-1.5 font-display text-xs font-bold transition ${
+                            active
+                              ? 'border-teal-400 bg-teal-100 text-teal-950 shadow-xs'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-teal-50'
+                          }`}
+                        >
+                          {diff.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -708,7 +805,7 @@ export function AdminDashboard({
             </div>
 
             {/* Library category filter tabs */}
-            <div className="mb-5 grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-3 sm:gap-3">
+            <div className="mb-5 grid grid-cols-1 gap-2 rounded-3xl bg-slate-100 p-1.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => handleSelectListKind('bar-model')}
@@ -720,6 +817,18 @@ export function AdminDashboard({
               >
                 <Blocks className="h-4 w-4" />
                 Singapore Math ({barModels.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectListKind('sakamoto')}
+                className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 font-display text-sm font-bold transition ${
+                  listKind === 'sakamoto'
+                    ? 'bg-teal-300 text-teal-950 shadow-sm'
+                    : 'text-slate-600 hover:bg-white/70'
+                }`}
+              >
+                <Compass className="h-4 w-4" />
+                Sakamoto ({sakamotoProblems.length})
               </button>
               <button
                 type="button"
@@ -858,6 +967,66 @@ export function AdminDashboard({
                           className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-sm hover:bg-rose-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : listKind === 'sakamoto' ? (
+              sakamotoProblems.length === 0 ? (
+                <p className="py-8 text-center text-sm font-semibold text-slate-500">
+                  Belum ada soal Sakamoto Math di database. Buka tab Generator AI
+                  untuk membuat soal baru!
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {pagedSakamoto.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 ${
+                        item.isActive
+                          ? 'border-teal-100 bg-teal-50/40'
+                          : 'border-slate-200 bg-slate-50 opacity-65'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 font-display text-sm leading-snug font-bold text-[#2d3142] sm:text-base">
+                          {item.illustration} {item.title}
+                        </p>
+                        <p className="line-clamp-2 text-xs font-semibold text-[#5c637a]">
+                          {SAKAMOTO_CATEGORIES.find((c) => c.id === item.category)
+                            ?.label ?? item.category}{' '}
+                          · Level {item.difficulty} · {item.steps.length} langkah ·
+                          Jawaban: {item.finalAnswer} {item.unit}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggle(
+                              'sakamoto',
+                              item.id,
+                              Boolean(item.isActive)
+                            )
+                          }
+                          aria-label={item.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-slate-600 shadow-xs hover:bg-slate-100"
+                        >
+                          {item.isActive ? (
+                            <Eye className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <EyeOff className="h-4 w-4 text-slate-400" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('sakamoto', item.id)}
+                          aria-label="Hapus soal sakamoto"
+                          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white text-rose-500 shadow-xs hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>

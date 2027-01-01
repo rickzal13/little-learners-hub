@@ -14,6 +14,7 @@ import {
 import {
   createRestTimerState,
   readCompletedBarModels,
+  readCompletedSakamoto,
   readCompletedStories,
   readMuted,
   readRestTimer,
@@ -21,6 +22,7 @@ import {
   readStars,
   roundStars,
   writeCompletedBarModels,
+  writeCompletedSakamoto,
   writeCompletedStories,
   writeMuted,
   writeRestTimer,
@@ -55,12 +57,18 @@ interface AppContextValue {
   starHistory: StarActivityEntry[];
   completedStoryIds: string[];
   completedBarModelIds: string[];
+  completedSakamotoIds: string[];
   claimStoryCompletion: (
     storyId: string,
     starAmount?: number,
     meta?: CompletionMeta
   ) => boolean;
   claimBarModelCompletion: (
+    problemId: string,
+    starAmount?: number,
+    meta?: CompletionMeta
+  ) => boolean;
+  claimSakamotoCompletion: (
     problemId: string,
     starAmount?: number,
     meta?: CompletionMeta
@@ -95,9 +103,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [completedBarModelIds, setCompletedBarModelIds] = useState<string[]>(
     () => readCompletedBarModels()
   );
+  const [completedSakamotoIds, setCompletedSakamotoIds] = useState<string[]>(
+    () => readCompletedSakamoto()
+  );
   const starHistoryRef = useRef<StarActivityEntry[]>(starHistory);
   const completedStoryIdsRef = useRef<string[]>(completedStoryIds);
   const completedBarModelIdsRef = useRef<string[]>(completedBarModelIds);
+  const completedSakamotoIdsRef = useRef<string[]>(completedSakamotoIds);
   const [muted, setMuted] = useState<boolean>(() => readMuted());
   const [timerState, setTimerState] = useState<RestTimerState>(() =>
     readRestTimer()
@@ -216,6 +228,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [addStars]
   );
 
+  const claimSakamotoCompletion = useCallback(
+    (problemId: string, starAmount = 2, meta?: CompletionMeta): boolean => {
+      const normalized = problemId.trim();
+      if (
+        !normalized ||
+        completedSakamotoIdsRef.current.includes(normalized)
+      ) {
+        return false;
+      }
+      const next = writeCompletedSakamoto([
+        ...completedSakamotoIdsRef.current,
+        normalized,
+      ]);
+      completedSakamotoIdsRef.current = next;
+      setCompletedSakamotoIds(next);
+      addStars(
+        starAmount,
+        meta
+          ? {
+              kind: 'sakamoto',
+              itemId: normalized,
+              title: meta.title,
+              topic: meta.topic,
+              emoji: meta.emoji,
+            }
+          : undefined
+      );
+      return true;
+    },
+    [addStars]
+  );
+
   const resetStars = useCallback(() => {
     setStars(writeStars(0));
     starHistoryRef.current = writeStarHistory([]);
@@ -224,6 +268,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCompletedStoryIds([]);
     completedBarModelIdsRef.current = writeCompletedBarModels([]);
     setCompletedBarModelIds([]);
+    completedSakamotoIdsRef.current = writeCompletedSakamoto([]);
+    setCompletedSakamotoIds([]);
   }, []);
 
   const toggleMuted = useCallback(() => {
@@ -272,8 +318,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       starHistory,
       completedStoryIds,
       completedBarModelIds,
+      completedSakamotoIds,
       claimStoryCompletion,
       claimBarModelCompletion,
+      claimSakamotoCompletion,
       muted,
       toggleMuted,
       timerState,
@@ -293,8 +341,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       starHistory,
       completedStoryIds,
       completedBarModelIds,
+      completedSakamotoIds,
       claimStoryCompletion,
       claimBarModelCompletion,
+      claimSakamotoCompletion,
       muted,
       toggleMuted,
       timerState,

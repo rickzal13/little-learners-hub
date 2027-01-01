@@ -1,12 +1,22 @@
 import { z } from 'zod';
 import { STATIC_BAR_MODEL_PROBLEMS } from '@/data/barModelProblems';
+import { STATIC_SAKAMOTO_PROBLEMS } from '@/data/sakamotoProblems';
 import { STATIC_STORY_CARDS } from '@/data/storyCards';
 import { STATIC_TODDLER_CARDS } from '@/data/toddlerCards';
 import {
   barModelProblemSchema,
   validateBarModelProblemIntegrity,
 } from '@/lib/barModelSchema';
-import type { BarModelProblem, StoryCard, ToddlerCard } from '@/lib/types';
+import {
+  sakamotoProblemSchema,
+  validateSakamotoProblemIntegrity,
+} from '@/lib/sakamotoSchema';
+import type {
+  BarModelProblem,
+  SakamotoProblem,
+  StoryCard,
+  ToddlerCard,
+} from '@/lib/types';
 import { getDb, getPostgresErrorCode, isDatabaseConfigured } from './db';
 
 export type DataSource = 'database' | 'fallback';
@@ -322,6 +332,193 @@ export async function getActiveBarModelProblems(
       console.warn('Falling back to static bar model problems:', error);
     }
     return { source: 'fallback', items: filterFallback() };
+  }
+}
+
+export interface SakamotoRow {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  illustration: string;
+  story: string;
+  unit: string;
+  grasp_facts: unknown;
+  diagram: unknown;
+  steps: unknown;
+  final_answer: number;
+  parent_tip: string;
+  is_active: boolean;
+  created_at: Date | string;
+}
+
+export function mapSakamotoRow(
+  row: SakamotoRow,
+  options?: { validateIntegrity?: boolean }
+): SakamotoProblem | null {
+  const validateIntegrity = options?.validateIntegrity ?? true;
+  const parsedFacts = parseJsonColumn(row.grasp_facts);
+  const parsedDiagram = parseJsonColumn(row.diagram);
+  const parsedSteps = parseJsonColumn(row.steps);
+
+  if (
+    !Array.isArray(parsedFacts) ||
+    !parsedDiagram ||
+    typeof parsedDiagram !== 'object' ||
+    !Array.isArray(parsedSteps)
+  ) {
+    return null;
+  }
+
+  const candidate = {
+    id: String(row.id),
+    title: row.title,
+    category: row.category,
+    difficulty: row.difficulty,
+    illustration: row.illustration,
+    story: row.story,
+    unit: row.unit,
+    graspFacts: parsedFacts,
+    diagram: parsedDiagram,
+    steps: parsedSteps,
+    finalAnswer: row.final_answer,
+    parentTip: row.parent_tip,
+    isActive: row.is_active,
+    createdAt:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at),
+  };
+
+  if (!validateIntegrity) {
+    return candidate as SakamotoProblem;
+  }
+
+  const parsed = sakamotoProblemSchema.safeParse(candidate);
+  if (!parsed.success) {
+    return null;
+  }
+
+  const integrity = validateSakamotoProblemIntegrity(parsed.data);
+  if (!integrity.valid) {
+    return null;
+  }
+
+  return parsed.data;
+}
+
+export async function getActiveSakamotoProblems(
+  category?: string,
+  difficulty?: string
+): Promise<{
+  source: DataSource;
+  items: SakamotoProblem[];
+}> {
+  const normalizedCategory = category?.trim().toLowerCase();
+  const hasCategoryFilter = Boolean(
+    normalizedCategory && normalizedCategory !== 'semua'
+  );
+  const normalizedDifficulty = difficulty?.trim().toLowerCase();
+  const hasDifficultyFilter = Boolean(
+    normalizedDifficulty && normalizedDifficulty !== 'semua'
+  );
+
+  const filterFallback = () =>
+    STATIC_SAKAMOTO_PROBLEMS.filter((item) => {
+      if (item.isActive === false) return false;
+      if (hasCategoryFilter && item.category !== normalizedCategory) {
+        return false;
+      }
+      if (hasDifficultyFilter && item.difficulty !== normalizedDifficulty) {
+        return false;
+      }
+      return true;
+    });
+
+  if (!isDatabaseConfigured()) {
+    return { source: 'fallback', items: filterFallback() };
+  }
+
+  try {
+    const sql = getDb();
+    const rows = await sql<SakamotoRow[]>`
+      select
+        id,
+        title,
+        category,
+        difficulty,
+        illustration,
+        story,
+        unit,
+        grasp_facts,
+        diagram,
+        steps,
+        final_answer,
+        parent_tip,
+        is_active,
+        created_at
+      from public.sakamoto_problems
+      where is_active = true
+        ${hasCategoryFilter ? sql`and lower(category) = ${normalizedCategory ?? ''}` : sql``}
+        ${hasDifficultyFilter ? sql`and lower(difficulty) = ${normalizedDifficulty ?? ''}` : sql``}
+      order by created_at desc
+    `;
+
+    const mapped = rows
+      .map((row) => mapSakamotoRow(row, { validateIntegrity: true }))
+      .filter((item): item is SakamotoProblem => item !== null);
+
+    if (mapped.length === 0) {
+      return { source: 'fallback', items: filterFallback() };
+    }
+
+    return { source: 'database', items: mapped };
+  } catch (error) {
+    const pgCode = getPostgresErrorCode(error);
+    if (pgCode === '42P01') {
+      console.warn('sakamoto_problems table missing (42P01); falling back to static problems.');
+    } else {
+      console.warn('Falling back to static sakamoto problems:', error);
+    }
+    return { source: 'fallback', items: filterFallback() };
+  }
+}
+
+export async function getAdminSakamotoProblems(): Promise<SakamotoProblem[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const sql = getDb();
+    const rows = await sql<SakamotoRow[]>`
+      select
+        id,
+        title,
+        category,
+        difficulty,
+        illustration,
+        story,
+        unit,
+        grasp_facts,
+        diagram,
+        steps,
+        final_answer,
+        parent_tip,
+        is_active,
+        created_at
+      from public.sakamoto_problems
+      order by created_at desc
+    `;
+
+    return rows
+      .map((row) => mapSakamotoRow(row, { validateIntegrity: false }))
+      .filter((item): item is SakamotoProblem => item !== null);
+  } catch (error) {
+    if (getPostgresErrorCode(error) === '42P01') {
+      return [];
+    }
+    throw error;
   }
 }
 

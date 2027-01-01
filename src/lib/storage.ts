@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   restTimer: 'mainfokus_rest_timer',
   completedStories: 'mainfokus_completed_stories',
   completedBarModels: 'mainfokus_completed_bar_models',
+  completedSakamoto: 'mainfokus_completed_sakamoto',
   starHistory: 'mainfokus_star_history',
 } as const;
 
@@ -176,10 +177,19 @@ export function writeCompletedBarModels(ids: string[]): string[] {
   return writeStringIdList(STORAGE_KEYS.completedBarModels, ids);
 }
 
+export function readCompletedSakamoto(): string[] {
+  return readStringIdList(STORAGE_KEYS.completedSakamoto);
+}
+
+export function writeCompletedSakamoto(ids: string[]): string[] {
+  return writeStringIdList(STORAGE_KEYS.completedSakamoto, ids);
+}
+
 export function isValidStarActivityKind(val: unknown): val is StarActivityKind {
   return (
     val === 'story' ||
     val === 'bar-model' ||
+    val === 'sakamoto' ||
     val === 'math' ||
     val === 'odd-one-out' ||
     val === 'memory'

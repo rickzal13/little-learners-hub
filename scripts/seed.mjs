@@ -800,6 +800,201 @@ const BAR_MODEL_SEEDS = [
   },
 ];
 
+const SAKAMOTO_SEEDS = [
+  {
+    title: 'Koleksi Stiker Dina & Raka',
+    category: 'sum-difference',
+    difficulty: 'dasar',
+    illustration: '⭐📓✨',
+    story:
+      'Dina memiliki 12 stiker. Raka memiliki 5 stiker lebih banyak dari Dina. Berapa banyak stiker yang dimiliki Raka?',
+    unit: 'stiker',
+    grasp_facts: [
+      'Dina punya 12 stiker.',
+      'Raka punya 5 stiker lebih banyak dari Dina.',
+      'Yang dicari adalah jumlah stiker Raka.',
+    ],
+    diagram: {
+      nodes: [
+        { id: 'dina', label: 'Dina', value: 12, isUnknown: false, color: 'sky' },
+        { id: 'raka', label: 'Raka', value: null, isUnknown: true, color: 'mint' },
+      ],
+      relations: [
+        {
+          id: 'rel-1',
+          fromId: 'dina',
+          toId: 'raka',
+          operator: '+',
+          label: 'lebih banyak',
+          value: 5,
+          isUnknown: false,
+        },
+      ],
+    },
+    steps: [
+      {
+        id: 1,
+        stepType: 'grasp',
+        prompt: 'Siapa yang memiliki stiker lebih banyak?',
+        hint: 'Baca kalimat kedua: "Raka memiliki 5 stiker lebih banyak dari Dina."',
+        choices: ['Dina', 'Raka', 'Sama banyak'],
+        correctChoice: 'Raka',
+        explanation: 'Betul! Raka punya 5 stiker lebih banyak dari Dina.',
+      },
+      {
+        id: 2,
+        stepType: 'diagram',
+        prompt: 'Panah dari Dina ke Raka menunjukkan hubungan apa?',
+        hint: 'Raka lebih banyak, jadi nilai Dina bergerak bertambah.',
+        targetSlotId: 'raka',
+        choices: ['Dina + 5 = Raka', 'Dina − 5 = Raka', 'Dina × 5 = Raka'],
+        correctChoice: 'Dina + 5 = Raka',
+        explanation: 'Tepat! Dari 12 lalu ditambah 5 akan menghasilkan stiker Raka.',
+      },
+      {
+        id: 3,
+        stepType: 'compute',
+        prompt: 'Hitung jumlah stiker Raka (12 + 5) = ?',
+        hint: 'Mulai dari 12, lalu hitung maju 5 langkah.',
+        choices: ['15', '17', '19', '7'],
+        correctChoice: '17',
+        explanation: 'Hebat! 12 + 5 = 17 stiker.',
+      },
+    ],
+    final_answer: 17,
+    parent_tip:
+      'Ajak anak menggambar dua lingkaran (Dina dan Raka), lalu tarik panah "+5" dari Dina ke Raka sebelum mulai menghitung.',
+  },
+  {
+    title: 'Perjalanan Bus Sekolah',
+    category: 'part-whole',
+    difficulty: 'dasar',
+    illustration: '🚌👧👦',
+    story:
+      'Di dalam bus ada 15 murid. Di halte taman, 7 murid turun dari bus. Berapa murid yang masih ada di dalam bus sekarang?',
+    unit: 'murid',
+    grasp_facts: [
+      'Mulai dari 15 murid di bus.',
+      'Ada 7 murid yang turun (berkurang).',
+      'Yang dicari adalah sisa murid di bus.',
+    ],
+    diagram: {
+      nodes: [
+        { id: 'awal', label: 'Awal', value: 15, isUnknown: false, color: 'sky' },
+        { id: 'akhir', label: 'Sisa', value: null, isUnknown: true, color: 'mint' },
+      ],
+      relations: [
+        {
+          id: 'rel-turun',
+          fromId: 'awal',
+          toId: 'akhir',
+          operator: '-',
+          label: 'turun',
+          value: 7,
+          isUnknown: false,
+        },
+      ],
+    },
+    steps: [
+      {
+        id: 1,
+        stepType: 'grasp',
+        prompt: 'Saat 7 murid turun, jumlah murid di bus menjadi lebih sedikit atau lebih banyak?',
+        hint: 'Turun berarti meninggalkan bus.',
+        choices: ['Lebih sedikit', 'Lebih banyak', 'Tetap sama'],
+        correctChoice: 'Lebih sedikit',
+        explanation: 'Benar! Karena berkurang, panah menunjukkan tanda kurang (−).',
+      },
+      {
+        id: 2,
+        stepType: 'diagram',
+        prompt: 'Persamaan yang cocok dengan panah Awal → Sisa adalah?',
+        hint: 'Awal 15 lalu panah − 7 menuju Sisa.',
+        targetSlotId: 'akhir',
+        choices: ['15 − 7 = Sisa', '15 + 7 = Sisa', '7 − 15 = Sisa'],
+        correctChoice: '15 − 7 = Sisa',
+        explanation: 'Sip! Hubungan garisnya adalah 15 − 7.',
+      },
+      {
+        id: 3,
+        stepType: 'compute',
+        prompt: 'Berapa sisa murid di dalam bus?',
+        hint: 'Hitung mundur 7 langkah dari 15.',
+        choices: ['7', '8', '9', '10'],
+        correctChoice: '8',
+        explanation: 'Hebat! 15 − 7 = 8 murid.',
+      },
+    ],
+    final_answer: 8,
+    parent_tip:
+      'Gunakan panah alur cerita "Awal → Kejadian → Akhir" untuk membantu anak membaca soal perubahan dengan tenang.',
+  },
+  {
+    title: 'Kebun Wortel Kelinci',
+    category: 'comparison-ratio',
+    difficulty: 'dasar',
+    illustration: '🐰🥕🌿',
+    story:
+      'Kelinci Putih memiliki 6 wortel. Kelinci Cokelat memiliki 3 kali lipat wortel Kelinci Putih. Berapa wortel Kelinci Cokelat?',
+    unit: 'wortel',
+    grasp_facts: [
+      'Kelinci Putih punya 6 wortel (1 bagian).',
+      'Kelinci Cokelat punya 3 kali lipat (3 bagian).',
+      'Yang dicari adalah wortel Kelinci Cokelat.',
+    ],
+    diagram: {
+      nodes: [
+        { id: 'putih', label: 'Putih (1×)', value: 6, isUnknown: false, color: 'sky' },
+        { id: 'cokelat', label: 'Cokelat (3×)', value: null, isUnknown: true, color: 'peach' },
+      ],
+      relations: [
+        {
+          id: 'rel-kali',
+          fromId: 'putih',
+          toId: 'cokelat',
+          operator: '×',
+          label: '3 kali lipat',
+          value: 3,
+          isUnknown: false,
+        },
+      ],
+    },
+    steps: [
+      {
+        id: 1,
+        stepType: 'grasp',
+        prompt: 'Berapa banyak bagian yang dimiliki Kelinci Cokelat?',
+        hint: 'Lihat frasa "3 kali lipat".',
+        choices: ['2 bagian', '3 bagian', '6 bagian'],
+        correctChoice: '3 bagian',
+        explanation: 'Benar! Kelinci Cokelat punya 3 bagian dari 6 wortel.',
+      },
+      {
+        id: 2,
+        stepType: 'diagram',
+        prompt: 'Panah dari Putih ke Cokelat menunjukkan operasi apa?',
+        hint: 'Kelipatan digambarkan dengan tanda kali.',
+        targetSlotId: 'cokelat',
+        choices: ['6 × 3', '6 + 3', '6 ÷ 3'],
+        correctChoice: '6 × 3',
+        explanation: 'Tepat! Dari 1 bagian ke 3 bagian artinya dikalikan 3.',
+      },
+      {
+        id: 3,
+        stepType: 'compute',
+        prompt: 'Berapa wortel Kelinci Cokelat?',
+        hint: 'Hitung 6 + 6 + 6.',
+        choices: ['9', '12', '18', '24'],
+        correctChoice: '18',
+        explanation: 'Mantap! 6 × 3 = 18 wortel.',
+      },
+    ],
+    final_answer: 18,
+    parent_tip:
+      'Bantu anak mengerti "3 kali lipat" sebagai 3 lompatan panah sama besar (6 → 12 → 18).',
+  },
+];
+
 async function run() {
   loadEnvLocal();
 
@@ -917,6 +1112,52 @@ async function run() {
 
     console.log(
       `Seed complete! Inserted ${barModelsInserted} bar_model_problems.`
+    );
+
+    let sakamotoInserted = 0;
+    for (const problem of SAKAMOTO_SEEDS) {
+      const existing = await sql`
+        select id from public.sakamoto_problems
+        where lower(title) = lower(${problem.title})
+        limit 1
+      `;
+      if (existing.length > 0) continue;
+
+      await sql`
+        insert into public.sakamoto_problems (
+          title,
+          category,
+          difficulty,
+          illustration,
+          story,
+          unit,
+          grasp_facts,
+          diagram,
+          steps,
+          final_answer,
+          parent_tip,
+          is_active
+        )
+        values (
+          ${problem.title},
+          ${problem.category},
+          ${problem.difficulty},
+          ${problem.illustration},
+          ${problem.story},
+          ${problem.unit},
+          ${sql.json(problem.grasp_facts)},
+          ${sql.json(problem.diagram)},
+          ${sql.json(problem.steps)},
+          ${problem.final_answer},
+          ${problem.parent_tip},
+          true
+        )
+      `;
+      sakamotoInserted += 1;
+    }
+
+    console.log(
+      `Seed complete! Inserted ${sakamotoInserted} sakamoto_problems.`
     );
   } finally {
     await sql.end();

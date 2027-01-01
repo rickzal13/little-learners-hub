@@ -7,8 +7,8 @@ export interface MascotTip {
 export const HOME_GUIDE_TIPS: MascotTip[] = [
   {
     title: 'Ruang Kakak (Anak)',
-    body: 'Berisi 5 permainan: Berhitung, Cari yang Berbeda, Kartu Kembar, Flashcard Cerita, dan Singapore Math untuk melatih logika, fokus, serta membaca.',
-    badge: '5 Game',
+    body: 'Berisi 6 permainan: Berhitung, Cari yang Berbeda, Kartu Kembar, Flashcard Cerita, Singapore Math, dan Sakamoto Math untuk melatih logika, fokus, serta membaca.',
+    badge: '6 Game',
   },
   {
     title: 'Ruang Adik (Toddler)',
@@ -37,7 +37,7 @@ export const HOME_GUIDE_TIPS: MascotTip[] = [
   },
   {
     title: 'Aturan Bintang',
-    body: 'Space Math +1 ⭐/ronde, Cerita +1 ⭐/cerita baru, Bar Model +2 ⭐/soal baru, sedangkan Cari yang Berbeda & Kartu Kembar +0.1 ⭐ (10× = 1 ⭐).',
+    body: 'Space Math +1 ⭐/ronde, Cerita +1 ⭐/cerita baru, Singapore & Sakamoto Math +2 ⭐/soal baru, sedangkan Cari yang Berbeda & Kartu Kembar +0.1 ⭐ (10× = 1 ⭐).',
     badge: 'Reward',
   },
 ];
@@ -66,6 +66,11 @@ export const KAKAK_GUIDE_TIPS: MascotTip[] = [
   {
     title: 'Singapore Math 🧱',
     body: 'Memecahkan soal cerita langkah demi langkah memakai diagram balok (Bar Model). Lengkap dengan tombol Panduan Orang Tua.',
+    badge: '+2 ⭐ / soal baru',
+  },
+  {
+    title: 'Sakamoto Math 🧭',
+    body: 'Memecahkan soal cerita dengan 3 langkah Sakamoto: pahami fakta, gambar panah relasi, lalu hitung jawaban akhir.',
     badge: '+2 ⭐ / soal baru',
   },
   {
@@ -127,6 +132,29 @@ export const BAR_MODEL_GUIDE_TIPS: MascotTip[] = [
   {
     title: 'Aturan Bintang',
     body: 'Setiap soal baru yang tuntas memberi +2 ⭐ (diklaim 1× per soal). Mengulang soal tetap bisa dilakukan sebagai latihan.',
+    badge: '+2 ⭐ / soal baru',
+  },
+];
+
+export const SAKAMOTO_GUIDE_TIPS: MascotTip[] = [
+  {
+    title: 'Apa itu Metode Sakamoto?',
+    body: 'Metode belajar soal cerita lewat 3 langkah rapi: pahami fakta kunci, lihat diagram panah relasi, lalu hitung jawaban akhir.',
+    badge: '3 Langkah',
+  },
+  {
+    title: 'Tanda Panah Relasi',
+    body: 'Setiap panah menunjukkan hubungan antar angka (+, −, ×, selisih, atau total). Kalau nilai awal kosong, balik arah panahnya!',
+    badge: 'Logika',
+  },
+  {
+    title: 'Panduan Orang Tua',
+    body: 'Ketuk tombol Panduan Orang Tua untuk tips khusus mendampingi anak mengerjakan soal yang sedang aktif.',
+    badge: 'Pendamping',
+  },
+  {
+    title: 'Aturan Bintang',
+    body: 'Setiap soal Sakamoto baru yang selesai memberi +2 ⭐ (1× klaim per soal). Mengulang soal tetap seru untuk latihan!',
     badge: '+2 ⭐ / soal baru',
   },
 ];

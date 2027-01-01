@@ -22,7 +22,7 @@ import { playSfx } from '@/utils/sound';
 import { useApp } from './AppProvider';
 
 type DrawerTab = 'stickers' | 'history';
-type HistoryFilter = 'semua' | 'story' | 'bar-model' | 'games';
+type HistoryFilter = 'semua' | 'story' | 'bar-model' | 'sakamoto' | 'games';
 
 interface StickerDrawerProps {
   open: boolean;
@@ -43,6 +43,10 @@ const KIND_META: Record<
     label: 'Singapore Math',
     badgeClass: 'bg-indigo-100 text-indigo-900',
   },
+  sakamoto: {
+    label: 'Sakamoto Math',
+    badgeClass: 'bg-teal-100 text-teal-900',
+  },
   math: {
     label: 'Space Math',
     badgeClass: 'bg-sky-100 text-sky-900',
@@ -61,6 +65,7 @@ const HISTORY_FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: 'semua', label: 'Semua' },
   { id: 'story', label: 'Cerita' },
   { id: 'bar-model', label: 'Singapore Math' },
+  { id: 'sakamoto', label: 'Sakamoto' },
   { id: 'games', label: 'Game Latihan' },
 ];
 
@@ -107,6 +112,7 @@ function StickerDrawerContent({
     starHistory,
     completedStoryIds,
     completedBarModelIds,
+    completedSakamotoIds,
     openParental,
   } = useApp();
   const [activeTab, setActiveTab] = useState<DrawerTab>(initialTab);
@@ -115,10 +121,12 @@ function StickerDrawerContent({
   const progress = getStickerProgress(totalStars);
   const safeCompletedStories = completedStoryIds.length;
   const safeCompletedBarModels = completedBarModelIds.length;
+  const safeCompletedSakamoto = completedSakamotoIds.length;
   const hasResettableProgress =
     totalStars > 0 ||
     safeCompletedStories > 0 ||
     safeCompletedBarModels > 0 ||
+    safeCompletedSakamoto > 0 ||
     starHistory.length > 0;
 
   const filteredHistory = useMemo(
@@ -129,13 +137,15 @@ function StickerDrawerContent({
   const counts = useMemo(() => {
     let story = 0;
     let barModel = 0;
+    let sakamoto = 0;
     let games = 0;
     for (const entry of starHistory) {
       if (entry.kind === 'story') story += 1;
       else if (entry.kind === 'bar-model') barModel += 1;
+      else if (entry.kind === 'sakamoto') sakamoto += 1;
       else games += 1;
     }
-    return { story, barModel, games };
+    return { story, barModel, sakamoto, games };
   }, [starHistory]);
 
   const handleOpenResetGate = () => {
@@ -232,7 +242,9 @@ function StickerDrawerContent({
                         ? counts.story
                         : item.id === 'bar-model'
                           ? counts.barModel
-                          : counts.games;
+                          : item.id === 'sakamoto'
+                            ? counts.sakamoto
+                            : counts.games;
                   return (
                     <button
                       key={item.id}
@@ -386,10 +398,10 @@ function StickerDrawerContent({
       <div className="mt-5 flex items-start gap-2.5 rounded-2xl border-2 border-sky-100 bg-sky-50/85 p-3.5 text-xs font-bold text-sky-950 sm:text-sm">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
         <p>
-          Info Bintang: Cerita (+1 ⭐) &amp; Bar Model (+2 ⭐) memberi bintang
-          1× untuk tiap soal baru. Cari yang Berbeda (+0.1 ⭐ / soal) &amp;
-          Kartu Kembar (+0.1 ⭐ / papan) terkumpul menjadi 1 ⭐ setiap 10×
-          selesai. Space Math memberi +1 ⭐ per ronde.
+          Info Bintang: Cerita (+1 ⭐), Singapore Math (+2 ⭐), &amp; Sakamoto
+          Math (+2 ⭐) memberi bintang 1× untuk tiap soal baru. Cari yang Berbeda
+          (+0.1 ⭐ / soal) &amp; Kartu Kembar (+0.1 ⭐ / papan) terkumpul menjadi
+          1 ⭐ setiap 10× selesai. Space Math memberi +1 ⭐ per ronde.
         </p>
       </div>
 
@@ -397,8 +409,9 @@ function StickerDrawerContent({
         <span className="rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-extrabold text-slate-600">
           {safeCompletedStories > 0 ||
           safeCompletedBarModels > 0 ||
+          safeCompletedSakamoto > 0 ||
           starHistory.length > 0
-            ? `${safeCompletedStories} cerita · ${safeCompletedBarModels} Bar Model selesai`
+            ? `${safeCompletedStories} cerita · ${safeCompletedBarModels} Bar Model · ${safeCompletedSakamoto} Sakamoto selesai`
             : 'Belum ada progres soal selesai'}
         </span>
 
